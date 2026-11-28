@@ -49,7 +49,7 @@ func recordFileIDs(records []map[string]any) []string {
 // ~/Library/Application Support/Unison/backup. Unison moves the old file or
 // folder there by rename, so a bookmark follows it, and with xattrs = true the
 // file that took its place carries the same id. A backupdir set in a profile
-// is not known here.
+// is not known here; the user's list names it (backups.go).
 func inUnisonBackup(path string) bool {
 	if dir := os.Getenv("UNISON"); dir != "" && strings.HasPrefix(path, filepath.Join(dir, "backup")+"/") {
 		return true

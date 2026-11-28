@@ -71,7 +71,8 @@ func volumeOf(p string) string {
 
 // trashOrBackup says where path lies when that is the Trash or a backup, or "".
 // A bookmark follows its file into the Trash, and a backup holds copies with
-// the same name and id.
+// the same name and id. Beyond the places known here, the user's own list
+// counts (backups.go).
 func trashOrBackup(path string) string {
 	for _, marker := range []string{"/.Trash/", "/.Trashes/"} {
 		if strings.Contains(path, marker) {
@@ -85,7 +86,7 @@ func trashOrBackup(path string) string {
 	if inUnisonBackup(path) {
 		return "in Unison's backup"
 	}
-	return ""
+	return listedBackup(path)
 }
 
 // tarCreateArgs go before the archive options when marshal packs a container.

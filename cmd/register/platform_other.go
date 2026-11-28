@@ -173,7 +173,7 @@ func trashOrBackup(path string) string {
 	if inUnisonBackup(path) {
 		return "in Unison's backup"
 	}
-	return ""
+	return listedBackup(path)
 }
 
 // tarCreateArgs is empty: GNU tar stores no extended attributes unless told
