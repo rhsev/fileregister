@@ -39,7 +39,9 @@ func auditRecordIndex(records []map[string]any, resolved map[string]string) map[
 // doesn't record) and returns "ghost", or "" if it's a known record. A copy of a
 // registered file (cp, Finder's Duplicate, a copied folder) carries the
 // original's metadata; adding it would only register a duplicate, so it is
-// named as a copy instead, and "copy" returned.
+// named as a copy instead, and "copy" returned. A file in the Trash or a
+// backup is an old version that kept its metadata: nothing is printed for it,
+// and "parked" returned, so the caller can count it.
 func ghostReport(fpath, binderName, layer string, recordIndex map[string]bool, db map[string]string) string {
 	fpath = strings.TrimSpace(fpath)
 	if fpath == "" {
@@ -48,6 +50,9 @@ func ghostReport(fpath, binderName, layer string, recordIndex map[string]bool, d
 	key := index.PathKey(fpath) + "|" + index.CanonLabel(binderName)
 	if recordIndex[key] {
 		return ""
+	}
+	if trashOrBackup(fpath) != "" {
+		return "parked"
 	}
 	if id, orig := index.CopiedFrom(db, fpath); id != "" {
 		fmt.Printf("  COPY (%s) [%s] %s\n", layer, binderName, filepath.Base(fpath))
@@ -446,12 +451,28 @@ func cmdAudit(args []string) int {
 	recordIndex := auditRecordIndex(active, resolved)
 
 	found := map[string]int{}
+	// Files in the Trash or a backup, by place. A file counts once, however
+	// many binders it carries.
+	parked := map[string]map[string]bool{}
+	report := func(f, binderName, layer string) {
+		kind := ghostReport(f, binderName, layer, recordIndex, db)
+		if kind != "parked" {
+			found[kind]++
+			return
+		}
+		f = strings.TrimSpace(f)
+		where := trashOrBackup(f)
+		if parked[where] == nil {
+			parked[where] = map[string]bool{}
+		}
+		parked[where][index.PathKey(f)] = true
+	}
 	for _, binderName := range binderNames {
 		for _, f := range index.ByXattrItemProjects(binderName, "") {
-			found[ghostReport(f, binderName, "itemprojects", recordIndex, db)]++
+			report(f, binderName, "itemprojects")
 		}
 		for _, f := range index.ByXattrTags(binderName, "") {
-			found[ghostReport(f, binderName, "tags", recordIndex, db)]++
+			report(f, binderName, "tags")
 		}
 	}
 
@@ -460,6 +481,14 @@ func cmdAudit(args []string) int {
 	} else {
 		fmt.Println("")
 		fmt.Printf("%d ghost entry(ies), %d copy(ies) of registered files found.\n", found["ghost"], found["copy"])
+	}
+	places := make([]string, 0, len(parked))
+	for where := range parked {
+		places = append(places, where)
+	}
+	sort.Strings(places)
+	for _, where := range places {
+		fmt.Printf("%d file(s) %s carry a binder's metadata; old versions or copies, nothing to do.\n", len(parked[where]), where)
 	}
 
 	if found["ghost"] > 0 {

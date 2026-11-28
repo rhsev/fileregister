@@ -25,6 +25,12 @@ func stampSyncID(t *testing.T, anchor, path, id string) {
 // lie in, and the file's place in the backup.
 func parkedCase(t *testing.T) (notes, home, blob, dir, parked string) {
 	t.Helper()
+	return parkedCaseIn(t, filepath.Join(".unison", "backup"))
+}
+
+// parkedCaseIn is parkedCase with the backup folder at <dir>/<rel>.
+func parkedCaseIn(t *testing.T, rel string) (notes, home, blob, dir, parked string) {
+	t.Helper()
 	anchor := engineBin(t)
 	home = t.TempDir()
 	notes = t.TempDir()
@@ -43,7 +49,7 @@ func parkedCase(t *testing.T) (notes, home, blob, dir, parked string) {
 		t.Fatalf("first refresh: exit %d\n%s", code, stderr)
 	}
 
-	backup := filepath.Join(dir, ".unison", "backup")
+	backup := filepath.Join(dir, rel)
 	os.MkdirAll(backup, 0755)
 	if err := os.Rename(filepath.Join(dir, "old"), filepath.Join(backup, "old")); err != nil {
 		t.Fatal(err)
@@ -120,5 +126,56 @@ func TestReplacedFileInSyncBackupIsReboundInPlace(t *testing.T) {
 	}
 	if got, _, _ := runGoResolve(t, refreshEnv(t, notes, home, anchor), "800000002"); strings.TrimSpace(got) != inPlace {
 		t.Errorf("resolve after repair = %q, want %q", got, inPlace)
+	}
+}
+
+// Old versions in the Trash or a backup keep their binder metadata. audit
+// counts them in one line per place and names no file; a file elsewhere that
+// carries a binder without a record is still listed.
+func TestAuditSumsUpTaggedFilesInTrashAndBackup(t *testing.T) {
+	anchor := engineBin(t)
+	notes := t.TempDir()
+	env := identityEnv(t, notes, anchor)
+	dir, _ := filepath.EvalSymlinks(t.TempDir())
+	member := filepath.Join(dir, "a.txt")
+	writeFile(t, member, "a")
+	if _, e, code := runGoAdd(t, env, member, "--binder", "zzparkedbinder"); code != 0 {
+		t.Fatalf("add: %d %s", code, e)
+	}
+	backup := filepath.Join(dir, ".unison", "backup", "a.txt")
+	trashed := filepath.Join(dir, ".Trash", "b.txt")
+	ghost := filepath.Join(dir, "elsewhere", "ghost.txt")
+	for _, f := range []string{backup, trashed, ghost} {
+		os.MkdirAll(filepath.Dir(f), 0755)
+		writeFile(t, f, "x")
+	}
+
+	hits := map[string][]string{"zzparkedbinder": {member, backup, trashed, ghost}}
+	stub := engineStub{Real: anchor, ByGroups: hits, ByTag: map[string][]string{"zzparkedbinder": {backup}}}.script(t)
+	withStub := append(filterEnv(env, "FILEANCHOR"), "FILEANCHOR="+stub)
+
+	out, _, code := runGoAudit(t, withStub)
+	if code != 1 || !strings.Contains(out, "GHOST (itemprojects) [zzparkedbinder] ghost.txt") {
+		t.Errorf("the ghost elsewhere is not listed: exit %d\n%s", code, out)
+	}
+	for _, want := range []string{
+		"1 ghost entry(ies), 0 copy(ies)",
+		"1 file(s) in Unison's backup carry a binder's metadata",
+		"1 file(s) in the Trash carry a binder's metadata",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("audit lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, backup) || strings.Contains(out, trashed) {
+		t.Errorf("audit names a file in the Trash or a backup:\n%s", out)
+	}
+
+	// Without the ghost nothing needs the user.
+	hits["zzparkedbinder"] = []string{member, backup, trashed}
+	stub = engineStub{Real: anchor, ByGroups: hits, ByTag: map[string][]string{"zzparkedbinder": {}}}.script(t)
+	out, _, code = runGoAudit(t, append(filterEnv(env, "FILEANCHOR"), "FILEANCHOR="+stub))
+	if code != 0 || !strings.Contains(out, "No ghost xattr entries found.") {
+		t.Errorf("only old versions: exit %d\n%s", code, out)
 	}
 }

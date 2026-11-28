@@ -31,6 +31,9 @@ type engineStub struct {
 	// id → the files a query by id finds, where Spotlight does not index the
 	// test's folders.
 	ByID map[string][]string `json:"by_id,omitempty"`
+	// binder → the files a query by groups or by tag finds.
+	ByGroups map[string][]string `json:"by_groups,omitempty"`
+	ByTag    map[string][]string `json:"by_tag,omitempty"`
 }
 
 const stubEnv = "REGISTER_TEST_ENGINE_STUB"
@@ -126,6 +129,12 @@ func runEngineStub(confPath string) {
 				fmt.Fprintln(out, s.Searchable)
 			case req.Op == "query" && req.By == "id" && s.ByID[req.Value] != nil:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "paths": s.ByID[req.Value]})
+				fmt.Fprintln(out, string(reply))
+			case req.Op == "query" && req.By == "groups" && s.ByGroups[req.Value] != nil:
+				reply, _ := json.Marshal(map[string]any{"ok": true, "paths": s.ByGroups[req.Value]})
+				fmt.Fprintln(out, string(reply))
+			case req.Op == "query" && req.By == "tag" && s.ByTag[req.Value] != nil:
+				reply, _ := json.Marshal(map[string]any{"ok": true, "paths": s.ByTag[req.Value]})
 				fmt.Fprintln(out, string(reply))
 			case req.Op == "resolve" && isDisplaced:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "path": moved[0], "stale": true, "at_old_path": moved[1]})
