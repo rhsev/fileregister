@@ -105,7 +105,8 @@ replaces.
 as displaced when a new file lies in the old place. `register repair` binds
 the record to the file outside the backup that carries its id. It asks with
 `--interactive` when more than one file does. A backup folder set with
-`backupdir` in the profile is not recognized.
+`backupdir` in the profile is recognized once it is named in
+`~/.config/fileregister/backups` on that Mac (README, Configuration).
 
 ## After each sync
 

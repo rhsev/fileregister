@@ -263,6 +263,24 @@ use it directly to search the Markdown sidecars, where `--from-jsonl` pulls in t
 index alongside them and `--explode binder --merge-on id,binder` projects the
 one-record-per-file index into per-membership rows.
 
+**Backups and copies.** A file in the Trash, in a Time Machine backup or in
+Unison's backup folder is never taken for a record's file. `audit` counts such
+files, `refresh` writes nothing on them, and `repair` binds a record whose
+bookmark followed its file there to the file elsewhere that carries its id.
+Other places go into `~/.config/fileregister/backups`, one per line:
+
+```
+# a folder: every file below it
+/Volumes/Clone/Notes
+~/Sync/versions
+# a folder name, wherever it occurs
+.stversions
+```
+
+A line that starts with `/` or `~` is a folder, any other line a folder name.
+Lines are taken as written, without patterns. The list tells register where an
+original never lies, so it should not name a folder that is worked in.
+
 ### The metadata engine
 
 All metadata work goes through
