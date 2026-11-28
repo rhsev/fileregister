@@ -234,12 +234,30 @@ func cmdRepair(args []string) int {
 		return 1
 	}
 
-	var broken []map[string]any
+	// A record with no bookmark on this system is not broken: another
+	// machine bound the file, and restore binds it here. It is named at the
+	// end and left alone, as audit and refresh do.
+	var broken, unbound []map[string]any
 	for _, r := range active {
-		if index.URLRef(r) || resolved[index.AsString(r["id"])].Path != "" {
+		res := resolved[index.AsString(r["id"])]
+		if index.URLRef(r) || res.Path != "" {
+			continue
+		}
+		if res.Unbound {
+			unbound = append(unbound, r)
 			continue
 		}
 		broken = append(broken, r)
+	}
+	printUnbound := func() {
+		if len(unbound) == 0 {
+			return
+		}
+		fmt.Println("")
+		fmt.Printf("Not bound on this system (%d) — no bookmark here; restore binds a file once it is here:\n", len(unbound))
+		for _, r := range unbound {
+			fmt.Printf("  [%s] %s (id: %s)\n", binderTag(nonEmptyBinders(r)), repairLabel(r), index.AsString(r["id"]))
+		}
 	}
 	// A record whose file was found elsewhere while another file lies where it
 	// was bookmarked. The bookmark resolves, but refresh will not renew it
@@ -262,6 +280,7 @@ func cmdRepair(args []string) int {
 	}
 	if len(broken) == 0 && len(displaced) == 0 && len(parked) == 0 {
 		fmt.Println("All bookmarks resolve correctly. Nothing to repair.")
+		printUnbound()
 		return 0
 	}
 
@@ -547,6 +566,7 @@ func cmdRepair(args []string) int {
 		fmt.Println("")
 		fmt.Println("Hint: run with --interactive to provide paths manually.")
 	}
+	printUnbound()
 	// Non-zero while something needs the user, so a monitor can tell. A file
 	// on a volume that is not mounted needs nothing but the volume.
 	if len(notFound) > 0 || partial > 0 {

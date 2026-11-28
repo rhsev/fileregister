@@ -21,7 +21,7 @@ func deadBlob(t *testing.T, anchor, dir string) string {
 
 // A record with no bookmark on this system at all (another machine bound the
 // file) is listed on its own, not as a broken bookmark, and changes neither
-// refresh's nor audit's exit status.
+// refresh's nor audit's exit status. repair leaves it alone.
 func TestUnboundRecordIsNotBroken(t *testing.T) {
 	anchor := engineBin(t)
 	notes, home := t.TempDir(), t.TempDir()
@@ -38,5 +38,10 @@ func TestUnboundRecordIsNotBroken(t *testing.T) {
 	so, se, code = runGoAudit(t, env)
 	if code != 0 || !strings.Contains(so, "NOT BOUND ON THIS SYSTEM (1)") || strings.Contains(so, "BROKEN BOOKMARK") {
 		t.Errorf("audit: exit %d\n%s\n%s", code, so, se)
+	}
+	so, se, code = runGoRepair(t, env)
+	if code != 0 || !strings.Contains(so, "Nothing to repair") || !strings.Contains(so, "Not bound on this system (1)") ||
+		strings.Contains(so, "Repairing") {
+		t.Errorf("repair: exit %d\n%s\n%s", code, so, se)
 	}
 }

@@ -54,7 +54,11 @@ func TestRepair(t *testing.T) {
 	os.MkdirAll(filepath.Join(fN, "collections"), 0755)
 	writeFile(t, filepath.Join(fN, "collections", "inbox.jsonl"),
 		`{"type":"ref","id":"999999999","binder":["RepairBnd"],"filename":"zzz_repair_unlikely_9f3a.txt"}`+"\n")
-	fOut, fErr, fCode := runGoRepair(t, renameEnvHome(t, fN, t.TempDir(), anchor))
+	fH := t.TempDir()
+	os.MkdirAll(filepath.Join(fH, ".local", "share", "fileregister"), 0755)
+	writeFile(t, filepath.Join(fH, ".local", "share", "fileregister", "bookmarks.json"),
+		`{"999999999":"`+deadBlob(t, anchor, t.TempDir())+`"}`)
+	fOut, fErr, fCode := runGoRepair(t, renameEnvHome(t, fN, fH, anchor))
 	repl := map[string]string{fN: "<NOTES>"}
 	assertGolden(t, "repair_not-found", cliResult(norm(fOut, repl), norm(fErr, repl), fCode))
 }
