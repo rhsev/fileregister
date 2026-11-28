@@ -120,6 +120,7 @@ last=.local/share/fileregister/last-snapshot.tar.gz   # below each home
 unison notes -batch || exit 1
 
 tmp=$(mktemp -d)
+register repair
 register refresh --snapshot "$HOME/$last"
 register snapshot --no-files --since "$HOME/$last" --out "$tmp/a.tar.gz"
 cp "$tmp/a.tar.gz" "$HOME/$last"
@@ -128,6 +129,7 @@ remote=$(ssh macb mktemp -d)
 ssh macb "cat > $remote/a.tar.gz" < "$tmp/a.tar.gz"
 ssh macb /bin/sh -s <<EOF
 mkdir "$remote/empty"
+register repair
 register restore "$remote/a.tar.gz" --map volume:Archive="$remote/empty"
 register refresh --snapshot "\$HOME/$last"
 register snapshot --no-files --since "\$HOME/$last" --out "$remote/b.tar.gz"
@@ -140,6 +142,10 @@ register restore "$tmp/b.tar.gz"
 rm -rf "$tmp"
 ```
 
+`register repair` comes first on both Macs. It binds the records whose files
+the sync moved into Unison's backup (see above), so that refresh and snapshot
+work on the files in the notes folder. With nothing to bind it changes nothing.
+
 On the first run there is no last snapshot yet, and refresh and snapshot say
 so and stop. Leave out `--snapshot` and `--since` once, or take a snapshot to
 that place before.
@@ -147,8 +153,8 @@ that place before.
 Name one `--map` for each disk that only Mac A has. Without it, restore parks
 those records in `collections/import/` inside the notes folder, and the next
 sync carries that folder to Mac A. `restore`, `refresh` and `snapshot` exit
-with 1 when a record has no file on that Mac, so the script does not stop on
-their exit status. In a non-interactive ssh session, register has to be on the
+with 1 when a record has no file on that Mac, and `repair` when it left a
+record for you to decide, so the script does not stop on their exit status. In a non-interactive ssh session, register has to be on the
 `PATH` and has to know the notes folder (`GRUBBER_NOTES` or `GRUBBER_SET`).
 
 A cron job, a launchd agent or a button can start the script. In our setup it
