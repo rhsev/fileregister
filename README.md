@@ -153,7 +153,7 @@ register <subcommand> [args...]
 | `forget` | Delete a record in no binder, or one whose file is gone, for good: index line, bookmark entry, its id in the notes and on the file; the notes' blocks stay, and `promote` reattaches one if the file returns |
 | `refresh` | Rebuild the attributes on each file from the index, renew stale bookmarks, and write a renamed file's new name into the index; with `--snapshot`, bring back the Finder tags and comment of a file that lost its id. A file that was moved while another file took its old place is left alone and listed |
 | `audit` | Read-only consistency report in three directions: record → file, file → record, and bookmark → record; exits 1 while something needs you |
-| `repair` | Re-bind a moved file's broken bookmark under its unchanged id, located via Spotlight; settle which file a record means when another file took the old place of a moved one |
+| `repair` | Re-bind a moved file's broken bookmark under its unchanged id, located via Spotlight; settle which file a record means when another file took the old place of a moved one; bind a record whose file went into the Trash or a sync's backup to the file that carries its id |
 | `rename` | Rename a binder across all records and xattrs; onto an existing name needs `--merge` |
 | `cleanup` | Review drift between the layers (stale blocks, unindexed annotations, records in no binder, bookmark entries no record needs) and decide per item; `--prune` drops those entries without asking, and refuses while an entry cannot be judged (its volume is away) |
 | `write` | Read JSONL from stdin, write ref records to Markdown or JSONL |

@@ -92,6 +92,21 @@ snapshot recorded. A file that still has its id keeps the tags it has, because
 a tag missing there was taken off on purpose. The condition is a snapshot from
 before the loss, so each Mac keeps its last one, taken after every sync.
 
+## Renamed folders and replaced files
+
+Unison does not rename. A folder renamed on Mac A arrives on Mac B as a new
+folder with new files, and with `backup` set Unison moves the old folder into
+its backup folder (`~/.unison/backup`, on macOS also
+`~/Library/Application Support/Unison/backup`). The bookmarks on Mac B follow
+the old files there. The same happens to a single file whose content Unison
+replaces.
+
+`register audit` on Mac B lists such a record under "IN TRASH OR BACKUP", or
+as displaced when a new file lies in the old place. `register repair` binds
+the record to the file outside the backup that carries its id. It asks with
+`--interactive` when more than one file does. A backup folder set with
+`backupdir` in the profile is not recognized.
+
 ## After each sync
 
 Run the sync and the follow-up as one script on Mac A. Mac B is reachable as
