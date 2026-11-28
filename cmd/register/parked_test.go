@@ -4,9 +4,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
+
+// followsIntoBackup tells whether the engine still finds a file that a sync
+// moved into a dot folder such as .unison/backup. A macOS bookmark follows it.
+// The Linux engine walks no dot folder but the Trash, so there the record is
+// broken, and repair finds the file that carries the id the same way.
+var followsIntoBackup = runtime.GOOS == "darwin"
 
 // stampSyncID writes id on path the way a sync that carries extended
 // attributes leaves it on the file it creates.
@@ -73,7 +80,11 @@ func TestFileInSyncBackupIsReboundToItsSuccessor(t *testing.T) {
 	env := refreshEnv(t, notes, home, stub)
 
 	stdout, _, code := runGoAudit(t, env)
-	if code != 1 || !strings.Contains(stdout, "IN TRASH OR BACKUP (1)") || !strings.Contains(stdout, parked) {
+	if followsIntoBackup {
+		if code != 1 || !strings.Contains(stdout, "IN TRASH OR BACKUP (1)") || !strings.Contains(stdout, parked) {
+			t.Errorf("audit: exit %d\n%s", code, stdout)
+		}
+	} else if code != 1 || !strings.Contains(stdout, "BROKEN BOOKMARK (1)") {
 		t.Errorf("audit: exit %d\n%s", code, stdout)
 	}
 
@@ -98,6 +109,13 @@ func TestFileInSyncBackupWithoutSuccessorStays(t *testing.T) {
 	env := refreshEnv(t, notes, home, stub)
 
 	stdout, _, code := runGoRepair(t, env)
+	if !followsIntoBackup {
+		// The engine does not find the file, and nothing else carries the id.
+		if code != 1 || !strings.Contains(stdout, "Found 1 broken bookmark(s).") {
+			t.Errorf("repair: exit %d\n%s", code, stdout)
+		}
+		return
+	}
 	if code != 1 || !strings.Contains(stdout, "No other file carries the id") {
 		t.Errorf("repair: exit %d\n%s", code, stdout)
 	}
