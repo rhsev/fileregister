@@ -328,7 +328,7 @@ func cmdAudit(args []string) int {
 			for _, m := range inTrash {
 				fmt.Printf("  [%s] %s\n", binderTag(m.binders), m.label)
 				fmt.Printf("    file: %s\n", m.refPath)
-				fmt.Println("    → put it back, or remove the record")
+				fmt.Println("    → put it back, or remove the record; 'register repair' binds another file that carries the id")
 			}
 		}
 		if len(displaced) > 0 {

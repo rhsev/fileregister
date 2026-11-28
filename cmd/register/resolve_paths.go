@@ -6,6 +6,9 @@ import (
 	"github.com/rhsev/fileregister/v2/internal/index"
 
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 )
 
 // resolveRecordPaths resolves every non-URL record's bookmark in one engine
@@ -38,6 +41,21 @@ func recordFileIDs(records []map[string]any) []string {
 		ids = append(ids, id)
 	}
 	return ids
+}
+
+// inUnisonBackup reports whether path lies in the folder where Unison keeps
+// what a sync replaced or deleted (backuplocation = central): $UNISON/backup,
+// by default ~/.unison/backup, on macOS also
+// ~/Library/Application Support/Unison/backup. Unison moves the old file or
+// folder there by rename, so a bookmark follows it, and with xattrs = true the
+// file that took its place carries the same id. A backupdir set in a profile
+// is not known here.
+func inUnisonBackup(path string) bool {
+	if dir := os.Getenv("UNISON"); dir != "" && strings.HasPrefix(path, filepath.Join(dir, "backup")+"/") {
+		return true
+	}
+	return strings.Contains(path, "/.unison/backup/") ||
+		strings.Contains(path, "/Library/Application Support/Unison/backup/")
 }
 
 // displacedEntry is a record whose file was found elsewhere while another

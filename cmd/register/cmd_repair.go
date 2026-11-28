@@ -250,7 +250,17 @@ func cmdRepair(args []string) int {
 			displaced = append(displaced, r)
 		}
 	}
-	if len(broken) == 0 && len(displaced) == 0 {
+	// A record whose bookmark followed its file into the Trash or a backup.
+	// A sync that renames a folder leaves this: the old folder is moved to
+	// the backup, and the file in the new folder carries the same id.
+	var parked []map[string]any
+	for _, r := range active {
+		res := resolved[index.AsString(r["id"])]
+		if !index.URLRef(r) && res.Path != "" && res.AtOldPath == "" && trashOrBackup(res.Path) != "" {
+			parked = append(parked, r)
+		}
+	}
+	if len(broken) == 0 && len(displaced) == 0 && len(parked) == 0 {
 		fmt.Println("All bookmarks resolve correctly. Nothing to repair.")
 		return 0
 	}
@@ -260,6 +270,9 @@ func cmdRepair(args []string) int {
 	}
 	if len(displaced) > 0 {
 		fmt.Printf("Found %d displaced file(s).\n", len(displaced))
+	}
+	if len(parked) > 0 {
+		fmt.Printf("Found %d file(s) in the Trash or a backup.\n", len(parked))
 	}
 	fmt.Println("")
 
@@ -404,6 +417,11 @@ func cmdRepair(args []string) int {
 		newPath := ""
 		why := ""
 		switch problem := candidateProblem(now, id, db, indexIDs); {
+		case trashOrBackup(now) != "" && carriesID(old, id) && candidateProblem(old, id, db, indexIDs) == "":
+			// A sync wrote the new version in place and moved the old one
+			// away. The record means the file that is still in its place.
+			newPath = old
+			fmt.Printf("  The file is %s, the one in its old place carries the id\n", problem)
 		case problem != "":
 			why = "The file is " + problem
 		case !carriesID(now, id):
@@ -437,6 +455,74 @@ func cmdRepair(args []string) int {
 		if newPath == "" {
 			notFound = append(notFound, unresolvedT{id, binderLabel, label, index.AsString(rec["_note_file"])})
 			fmt.Println("  Not bound without confirmation — skipped")
+			fmt.Println("")
+			continue
+		}
+		bind(rec, newPath, binderLabel, label)
+	}
+
+	for _, rec := range parked {
+		id := index.AsString(rec["id"])
+		label := repairLabel(rec)
+		binders := nonEmptyBinders(rec)
+		binderLabel := strings.Join(binders, ", ")
+		now := resolved[id].Path
+
+		fmt.Printf("Settling: [%s] %s\n", binderLabel, label)
+		fmt.Printf("  file: %s (%s)\n", now, trashOrBackup(now))
+
+		// Only a file that carries the id can take the record over. A file
+		// with the same name is not looked for: the bookmark still resolves,
+		// so nothing is missing.
+		firstBinder := ""
+		if len(binders) > 0 {
+			firstBinder = binders[0]
+		}
+		var candidates []string
+		if found, byID := locateCandidates(id, firstBinder, "", index.XattrBackend(rec)); byID {
+			for _, c := range found {
+				if index.PathKey(c) == index.PathKey(now) {
+					continue
+				}
+				if why := candidateProblem(c, id, db, indexIDs); why != "" {
+					fmt.Printf("  Ignored %s: %s\n", c, why)
+					continue
+				}
+				candidates = append(candidates, c)
+			}
+		}
+
+		newPath := ""
+		switch {
+		case len(candidates) == 0:
+			fmt.Println("  No other file carries the id — put the file back, or remove the record")
+		case len(candidates) == 1 && volumeOf(now) == volumeOf(candidates[0]):
+			newPath = candidates[0]
+			fmt.Printf("  Found: %s\n", newPath)
+		case interactive:
+			fmt.Fprintf(os.Stderr, "  %s — please confirm:\n", confirmReason(true, candidates, now))
+			for i, c := range candidates {
+				fmt.Fprintf(os.Stderr, "    %d. %s\n", i+1, c)
+			}
+			fmt.Fprintf(os.Stderr, "  Choose [1-%d] or blank to skip: ", len(candidates))
+			choice, _ := stdin.ReadString('\n')
+			choice = strings.TrimSpace(choice)
+			if digitsRe.MatchString(choice) {
+				if idx, _ := strconv.Atoi(choice); idx-1 >= 0 && idx-1 < len(candidates) {
+					newPath = candidates[idx-1]
+				}
+			}
+		default:
+			fmt.Printf("  %s — rerun with --interactive to confirm:\n", confirmReason(true, candidates, now))
+			for _, c := range candidates {
+				fmt.Printf("    %s\n", c)
+			}
+		}
+		if newPath == "" {
+			notFound = append(notFound, unresolvedT{id, binderLabel, label, index.AsString(rec["_note_file"])})
+			if len(candidates) > 0 {
+				fmt.Println("  Not bound without confirmation — skipped")
+			}
 			fmt.Println("")
 			continue
 		}

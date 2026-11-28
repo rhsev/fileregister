@@ -155,7 +155,8 @@ var trashDirRe = regexp.MustCompile(`/\.Trash-\d+/`)
 // trashOrBackup says where path lies when that is a Trash, or "". The
 // freedesktop Trash is $XDG_DATA_HOME/Trash (~/.local/share/Trash by default)
 // and, on other volumes, <top>/.Trash/<uid> or <top>/.Trash-<uid>. Linux has
-// no one backup system whose copies keep a file's id, so none is recognized.
+// no system backup whose copies keep a file's id. Unison's backup folder is
+// recognized as on macOS.
 func trashOrBackup(path string) string {
 	data := os.Getenv("XDG_DATA_HOME")
 	if data == "" {
@@ -168,6 +169,9 @@ func trashOrBackup(path string) string {
 	}
 	if strings.Contains(path, "/.Trash/") || trashDirRe.MatchString(path) {
 		return "in the Trash"
+	}
+	if inUnisonBackup(path) {
+		return "in Unison's backup"
 	}
 	return ""
 }

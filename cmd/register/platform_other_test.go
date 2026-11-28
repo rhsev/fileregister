@@ -108,6 +108,7 @@ func TestAFolderWithFilesIsNoAbsentVolume(t *testing.T) {
 func TestTrashOnLinux(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("HOME", "/home/ralf")
+	t.Setenv("UNISON", "")
 	cases := map[string]string{
 		"/home/ralf/.local/share/Trash/files/a.pdf":  "in the Trash",
 		"/media/ralf/Backup/.Trash-1000/files/a.pdf": "in the Trash",
@@ -115,6 +116,7 @@ func TestTrashOnLinux(t *testing.T) {
 		"/home/ralf/notes/.Trash-notes.md":           "",
 		"/home/ralf/doc.pdf":                         "",
 		"/home/ralf/.local/share/Trashy/a.pdf":       "",
+		"/home/ralf/.unison/backup/notes/a.md":       "in Unison's backup",
 	}
 	for p, want := range cases {
 		if got := trashOrBackup(p); got != want {

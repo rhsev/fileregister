@@ -91,6 +91,26 @@ func TestTimeMachineCopyIsABackup(t *testing.T) {
 	}
 }
 
+// Unison moves what a sync replaced into its backup folder by rename.
+func TestUnisonBackupIsABackup(t *testing.T) {
+	t.Setenv("UNISON", "")
+	for _, p := range []string{
+		"/Users/me/Library/Application Support/Unison/backup/Notes/a.md",
+		"/Users/me/.unison/backup/Notes/a.md",
+	} {
+		if trashOrBackup(p) != "in Unison's backup" {
+			t.Errorf("%s is not seen as a backup", p)
+		}
+	}
+	if trashOrBackup("/Users/me/Notes/Unison/backup.md") != "" {
+		t.Error("a note named after Unison was taken for a backup")
+	}
+	t.Setenv("UNISON", "/Volumes/data/unison")
+	if trashOrBackup("/Volumes/data/unison/backup/Notes/a.md") != "in Unison's backup" {
+		t.Error("$UNISON/backup is not seen as a backup")
+	}
+}
+
 // A record whose file sits on a volume that is not mounted is not judged:
 // audit names it apart and does not send it to repair, nor exit 1 for it.
 func TestAuditLeavesAnAbsentVolumeUnjudged(t *testing.T) {

@@ -28,6 +28,9 @@ type engineStub struct {
 	// blob → the file found elsewhere and the file in its old place, as an
 	// engine answers that tells the two apart (at_old_path).
 	Displaced map[string][2]string `json:"displaced,omitempty"`
+	// id → the files a query by id finds, where Spotlight does not index the
+	// test's folders.
+	ByID map[string][]string `json:"by_id,omitempty"`
 }
 
 const stubEnv = "REGISTER_TEST_ENGINE_STUB"
@@ -107,8 +110,10 @@ func runEngineStub(confPath string) {
 		line, rerr := in.ReadString('\n')
 		if line != "" {
 			var req struct {
-				Op   string `json:"op"`
-				Blob string `json:"blob"`
+				Op    string `json:"op"`
+				Blob  string `json:"blob"`
+				By    string `json:"by"`
+				Value string `json:"value"`
 			}
 			json.Unmarshal([]byte(line), &req) // not JSON: passed through as it is
 			gone, isGone := s.Gone[req.Blob]
@@ -119,6 +124,9 @@ func runEngineStub(confPath string) {
 				os.Exit(1)
 			case s.Searchable != "" && req.Op == "searchable":
 				fmt.Fprintln(out, s.Searchable)
+			case req.Op == "query" && req.By == "id" && s.ByID[req.Value] != nil:
+				reply, _ := json.Marshal(map[string]any{"ok": true, "paths": s.ByID[req.Value]})
+				fmt.Fprintln(out, string(reply))
 			case req.Op == "resolve" && isDisplaced:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "path": moved[0], "stale": true, "at_old_path": moved[1]})
 				fmt.Fprintln(out, string(reply))

@@ -82,6 +82,9 @@ func trashOrBackup(path string) string {
 		strings.HasPrefix(path, "/Volumes/.timemachine/") {
 		return "in a Time Machine backup"
 	}
+	if inUnisonBackup(path) {
+		return "in Unison's backup"
+	}
 	return ""
 }
 
