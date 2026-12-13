@@ -776,7 +776,11 @@ func upsertFrontmatterField(path, key, value string) (string, error) {
 		for i, l := range lines {
 			if keyLine(l, key, "") {
 				end := frontmatterKeyEnd(lines, i, len(lines)-1)
-				lines = append(lines[:i], append([]string{yamlLine(key, value)}, lines[end:]...)...)
+				// The key may stand again further down, and a reader takes
+				// the last one: left there, it would be the value the note
+				// has, not the one set here.
+				rest := dropFrontmatterKey(lines[end:], key)
+				lines = append(lines[:i], append([]string{yamlLine(key, value)}, rest...)...)
 				out := strings.Join(lines, "\n") + "\n" + content[fmLen:]
 				if out == content {
 					return "updated", nil
@@ -827,7 +831,9 @@ func removeFrontmatterField(path, key string) (string, error) {
 		if !keyLine(lines[i], key, "") {
 			continue
 		}
-		lines = append(lines[:i], lines[frontmatterKeyEnd(lines, i, closing):]...)
+		// Every line the key stands on goes: with one left, the note would
+		// still have the field.
+		lines = append(lines[:i], dropFrontmatterKey(lines[frontmatterKeyEnd(lines, i, closing):], key)...)
 		body := content[fmLen:]
 		out := strings.Join(lines, "\n") + "\n" + body
 		if strings.TrimSpace(strings.Join(lines[1:len(lines)-1], "")) == "" {
@@ -841,6 +847,22 @@ func removeFrontmatterField(path, key string) (string, error) {
 		return "removed", nil
 	}
 	return "absent", nil
+}
+
+// dropFrontmatterKey returns lines, the rest of a header up to and with its
+// closing fence, without the key and its value wherever it stands.
+func dropFrontmatterKey(lines []string, key string) []string {
+	out := make([]string, 0, len(lines))
+	closing := len(lines) - 1
+	for i := 0; i < len(lines); {
+		if i < closing && keyLine(lines[i], key, "") {
+			i = frontmatterKeyEnd(lines, i, closing)
+			continue
+		}
+		out = append(out, lines[i])
+		i++
+	}
+	return out
 }
 
 // frontmatterKeyEnd returns the index just past the key on line i and its

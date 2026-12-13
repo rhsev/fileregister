@@ -602,10 +602,6 @@ func FuzzFrontmatterField(f *testing.F) {
 			t.Fatal(err)
 		}
 		fmBefore := frontmatterLen(before)
-		if known := knownHeaderForm(before); known != "" {
-			t.Log("known finding, not checked:", known)
-			return
-		}
 		if _, err := upsertFrontmatterField(path, "album", value); err != nil {
 			t.Fatal(err)
 		}
@@ -625,8 +621,15 @@ func FuzzFrontmatterField(f *testing.F) {
 		if after[fm:] != body {
 			t.Fatalf("the text below the header changed:\n%q\n%q", before, after)
 		}
-		header := strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(after[:fm], "---\n"), "---\n"), "---")
-		if fields, lenient := entry.Fields([]byte(header)); !lenient {
+		// The title reads back where the header was a mapping before, or
+		// there was none. A header that YAML reads as something else holds
+		// no fields before or after.
+		headerOf := func(fmText string) string {
+			return strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(fmText, "---\n"), "---\n"), "---")
+		}
+		was, wasLenient := entry.Fields([]byte(headerOf(before[:fmBefore])))
+		wasMapping := fmBefore == 0 || strings.TrimSpace(headerOf(before[:fmBefore])) == "" || (was != nil && !wasLenient)
+		if fields, lenient := entry.Fields([]byte(headerOf(after[:fm]))); wasMapping && !lenient {
 			if got, ok := fields["album"].(string); !ok || got != value {
 				t.Fatalf("title %q reads back as %#v from\n%q", value, fields["album"], after[:fm])
 			}
@@ -667,25 +670,6 @@ func FuzzFrontmatterField(f *testing.F) {
 			t.Fatalf("a second removal changed the note:\n%q\n%q", removed, again)
 		}
 	})
-}
-
-// knownHeaderForm names the finding a note's header belongs to, or "".
-func knownHeaderForm(content string) string {
-	fm := frontmatterLen(content)
-	if fm == 0 {
-		return ""
-	}
-	lines := strings.Split(strings.TrimSuffix(content[:fm], "\n"), "\n")
-	n := 0
-	for _, l := range lines[1 : len(lines)-1] {
-		if keyLine(l, "album", "") {
-			n++
-		}
-	}
-	if n > 1 {
-		return "the header has album more than once"
-	}
-	return ""
 }
 
 // --- lists, config, keys, stdin ---------------------------------------------------
