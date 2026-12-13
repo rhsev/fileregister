@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"type\":\"ref\",\"id\":\"3\",\"binder\":[\"a\"]}{\"type\":\"ref\",\"id\":\"4\",\"binder\":[\"a\"]}\n")
