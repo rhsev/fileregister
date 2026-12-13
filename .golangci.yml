@@ -1,0 +1,48 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      # Correctness and simplification checks. The style (ST) and quick-fix
+      # (QF) groups are left out.
+      checks: ["all", "-ST*", "-QF*"]
+
+  exclusions:
+    rules:
+      # Each of these drops the error of a write whose failure the user does
+      # not hear of. Reporting it would add a message or change an exit code,
+      # so they stand until that is decided.
+
+      # restore puts a file back into staging when its place turns out to be
+      # refused. If the rename fails the file stays at the refused place and
+      # is still listed as parked.
+      - path: cmd/register/cmd_restore\.go
+        linters: [errcheck]
+        text: "Error return value of `os.Rename` is not checked"
+
+      # unmarshal removes a file it copied to a place that turns out to be
+      # refused. If the removal fails the file stays there and is still
+      # listed as parked.
+      - path: cmd/register/cmd_unmarshal\.go
+        linters: [errcheck]
+        text: "Error return value of `os.Remove` is not checked"
+
+      # An unpacked or copied file gets the modification time of its source.
+      # If that fails the file keeps the time of the copy.
+      - path: cmd/register/(container|transfer)\.go
+        linters: [errcheck]
+        text: "Error return value of `os.Chtimes` is not checked"
+
+      # A rewritten index or note file gets the extended attributes of the
+      # file it replaces (Finder tags, comment). One that cannot be set is
+      # left out.
+      - path: internal/index/atomic_xattr\.go
+        linters: [errcheck]
+        text: "Error return value of `unix.Setxattr` is not checked"
