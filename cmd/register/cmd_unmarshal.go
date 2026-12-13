@@ -632,7 +632,11 @@ func placeEntry(db map[string]string, entry map[string]any, label, inner string,
 		return placed{fatal: err}
 	}
 	if why := placeRefusal(target); why != "" {
-		os.Remove(target)
+		// A copy that cannot be removed lies where it must not, and the
+		// line says so.
+		if rerr := os.Remove(target); rerr != nil {
+			why += "; the copy could not be removed and lies at " + target + " (" + rerr.Error() + ")"
+		}
 		return placed{reason: fmt.Sprintf("%s — %s", label, why)}
 	}
 	_ = os.Remove(src) // placed; the copy in staging is not needed any more

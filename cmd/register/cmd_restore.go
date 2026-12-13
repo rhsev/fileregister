@@ -450,7 +450,11 @@ func cmdRestore(args []string) int {
 					continue
 				}
 				if why := placeRefusal(it.target); why != "" {
-					os.Rename(it.target, it.content)
+					// A file that cannot be taken back is not parked: it
+					// lies where it must not, and the line says so.
+					if rerr := os.Rename(it.target, it.content); rerr != nil {
+						why += "; it could not be taken back and lies at " + it.target + " (" + rerr.Error() + ")"
+					}
 					it.action, it.reason = "park", why
 					continue
 				}
