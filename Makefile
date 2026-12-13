@@ -15,6 +15,19 @@ FILEANCHOR_VERSION ?= 1.6.0
 # same way half the suite needs the engine. Same rule: pin a tag.
 GRUBBER_VERSION ?= v0.21.0
 
+# What the two tags name today. A tag can be moved to other content, a commit
+# and a SHA-256 cannot, so `make fileanchor` and `make grubber` stop when the
+# download is something else. These change together with the versions above:
+# the commit is `git ls-remote $(FILEANCHOR_REPO) refs/tags/<tag>`, the sums
+# are the `digest` of each release asset, or `shasum -a 256` of the download.
+FILEANCHOR_COMMIT ?= b852205dd6574f74a49fcbea10ed5ade338ce5cf
+FILEANCHOR_SHA256_linux_amd64 ?= 3935f62ab65d77487b6525d5ad6aa7548318e8dd540fe21fabf161ac210d5661
+FILEANCHOR_SHA256_linux_arm64 ?= 47b59bdfa65581af7b7b64187c3d096109729a4e0cfef636d596d0b18351b741
+GRUBBER_SHA256_macos_amd64 ?= d64f4b60fbdb7c048bc55d08ab8c498cd07ddd832daa211640d2bf671656483b
+GRUBBER_SHA256_macos_arm64 ?= f3ba6cf6d475383838325aa6e1697ab983fb50bb6064653c1738335059e62411
+GRUBBER_SHA256_linux_amd64 ?= b442c94b87ed58e06d775c1cfbe84adb56eac523e977562fb537ac65dc68dd21
+GRUBBER_SHA256_linux_arm64 ?= d1e10e4ae74a57a4a550610ffe9c9411e4795eaed0d50753b656fe888897080c
+
 # Stamp the version from the tag rather than trusting a literal in main.go,
 # which shipped 1.4.0 as 1.3.0. A dirty or untagged tree says so in --version.
 VERSION := $(shell git describe --tags --dirty --always 2>/dev/null | sed 's/^v//')
@@ -35,6 +48,22 @@ build:
 HOST_OS   = $(subst darwin,macos,$(shell uname -s | tr A-Z a-z))
 HOST_ARCH = $(subst aarch64,arm64,$(subst x86_64,amd64,$(shell uname -m)))
 
+# Linux has sha256sum, macOS has shasum.
+SHA256SUM = $(shell command -v sha256sum >/dev/null 2>&1 && echo sha256sum || echo shasum -a 256)
+
+# $(call fetch,URL,FILE,SHA256): download to FILE.part, compare the sum, and
+# only then move it to FILE, so an unchecked download never sits at the path
+# the tests and `make install` use. The sum is compared as text: `-c` on the
+# sha256sum of macOS exits 0 for a line it cannot read.
+define fetch
+	@test -n "$(3)" || { echo "no SHA-256 known for $(1); set it in the Makefile next to the version" >&2; exit 1; }
+	@mkdir -p $(dir $(2))
+	@curl -fsSL -o $(2).part $(1)
+	@test "$$($(SHA256SUM) < $(2).part | cut -d' ' -f1)" = "$(3)" || { echo "$(1): SHA-256 is not $(3)" >&2; rm -f $(2).part; exit 1; }
+	@chmod 755 $(2).part
+	@mv $(2).part $(2)
+endef
+
 # The fileanchor engine at the pinned tag. On macOS it is built from source
 # and needs a Swift toolchain (Xcode or the Command Line Tools); arm64, 13 or
 # later. On Linux the tag's release binary is fetched, like grubber's; the
@@ -43,14 +72,13 @@ fileanchor:
 ifeq ($(HOST_OS),macos)
 	@rm -rf $(BUILD_DIR)/fileanchor-src
 	@git clone --depth 1 --branch $(FILEANCHOR_VERSION) $(FILEANCHOR_REPO) $(BUILD_DIR)/fileanchor-src
+	@test "$$(git -C $(BUILD_DIR)/fileanchor-src rev-parse HEAD)" = "$(FILEANCHOR_COMMIT)" || { \
+		echo "fileanchor $(FILEANCHOR_VERSION) is not commit $(FILEANCHOR_COMMIT)" >&2; exit 1; }
 	@cd $(BUILD_DIR)/fileanchor-src && swift build -c release
 	@install -m 755 $(BUILD_DIR)/fileanchor-src/.build/release/fileanchor $(BUILD_DIR)/fileanchor
 	@echo "→ $(BUILD_DIR)/fileanchor ($(FILEANCHOR_VERSION))"
 else
-	@mkdir -p $(BUILD_DIR)
-	@curl -fsSL -o $(BUILD_DIR)/fileanchor \
-		https://github.com/rhsev/fileanchor/releases/download/$(FILEANCHOR_VERSION)/fileanchor-$(HOST_OS)-$(HOST_ARCH)
-	@chmod 755 $(BUILD_DIR)/fileanchor
+	$(call fetch,https://github.com/rhsev/fileanchor/releases/download/$(FILEANCHOR_VERSION)/fileanchor-$(HOST_OS)-$(HOST_ARCH),$(BUILD_DIR)/fileanchor,$(FILEANCHOR_SHA256_$(HOST_OS)_$(HOST_ARCH)))
 	@echo "→ $(BUILD_DIR)/fileanchor ($$($(BUILD_DIR)/fileanchor --version))"
 endif
 
@@ -58,10 +86,7 @@ endif
 # build. register imports grubber's package entry from the same tag (go.mod);
 # the binary is what the commands that read notes run.
 grubber:
-	@mkdir -p $(BUILD_DIR)
-	@curl -fsSL -o $(BUILD_DIR)/grubber \
-		https://github.com/rhsev/grubber/releases/download/$(GRUBBER_VERSION)/grubber-$(HOST_OS)-$(HOST_ARCH)
-	@chmod 755 $(BUILD_DIR)/grubber
+	$(call fetch,https://github.com/rhsev/grubber/releases/download/$(GRUBBER_VERSION)/grubber-$(HOST_OS)-$(HOST_ARCH),$(BUILD_DIR)/grubber,$(GRUBBER_SHA256_$(HOST_OS)_$(HOST_ARCH)))
 	@echo "→ $(BUILD_DIR)/grubber ($$($(BUILD_DIR)/grubber --version))"
 
 # `install` copies, and stays that way: this repo is published, and an
