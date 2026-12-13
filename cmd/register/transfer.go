@@ -283,9 +283,19 @@ func copyFileHashed(src, dst string) (int64, string, error) {
 		return 0, "", err
 	}
 	if fi, serr := in.Stat(); serr == nil {
-		os.Chtimes(dst, fi.ModTime(), fi.ModTime())
+		keepTime(dst, fi.ModTime())
 	}
 	return n, hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// keepTime gives a copied or unpacked file the modification time of its
+// original. The file is in place either way, so a time that cannot be set is
+// no failure of the copy, but the user hears of it: the file then says it was
+// changed at the moment of the copy.
+func keepTime(path string, t time.Time) {
+	if err := os.Chtimes(path, t, t); err != nil {
+		fmt.Fprintf(os.Stderr, "  Warning: %s has the time of the copy, not of its original: %v\n", path, err)
+	}
 }
 
 // moveOrCopy puts src at dst: a rename when both lie on one file system,
@@ -308,7 +318,7 @@ func moveOrCopy(src, dst string, mtime time.Time) error {
 		return err
 	}
 	if !mtime.IsZero() {
-		os.Chtimes(dst, mtime, mtime)
+		keepTime(dst, mtime)
 	}
 	_ = os.Remove(src) // placed; the copy in staging is not needed any more
 	return nil

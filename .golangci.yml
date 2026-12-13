@@ -20,12 +20,6 @@ linters:
       # not hear of. Reporting it would add a message or change an exit code,
       # so they stand until that is decided.
 
-      # An unpacked or copied file gets the modification time of its source.
-      # If that fails the file keeps the time of the copy.
-      - path: cmd/register/(container|transfer)\.go
-        linters: [errcheck]
-        text: "Error return value of `os.Chtimes` is not checked"
-
       # A rewritten index or note file gets the extended attributes of the
       # file it replaces (Finder tags, comment). One that cannot be set is
       # left out.

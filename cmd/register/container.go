@@ -175,7 +175,7 @@ func extractContainer(tgz, dest string, keep func(name string) bool) (string, ma
 		if cerr != nil {
 			return top, files, cerr
 		}
-		os.Chtimes(target, h.ModTime, h.ModTime)
+		keepTime(target, h.ModTime)
 		files[rest] = extractedEntry{path: target, mtime: h.ModTime}
 	}
 	if top == "" {
