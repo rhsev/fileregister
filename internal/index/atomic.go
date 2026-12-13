@@ -7,6 +7,7 @@ package index
 // instead (WriteInPlace), so a note that is itself a member keeps its inode.
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -40,7 +41,9 @@ func AtomicWrite(path string, data []byte) error {
 	mode := os.FileMode(0644)
 	if st, serr := os.Stat(path); serr == nil {
 		mode = st.Mode().Perm()
-		copyXattrs(path, tmp.Name())
+		if err := copyXattrs(path, tmp.Name()); err != nil {
+			return fmt.Errorf("%s is left as it was: %w", path, err)
+		}
 	}
 	if err := os.Chmod(tmp.Name(), mode); err != nil {
 		return err

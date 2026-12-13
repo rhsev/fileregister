@@ -46,3 +46,30 @@ func TestAtomicWriteKeepsXattrs(t *testing.T) {
 		}
 	}
 }
+
+// The attributes whose loss stops a rewrite are the user's own. The system's
+// bookkeeping is copied where the system allows it and does not stop a write.
+func TestUsersXattr(t *testing.T) {
+	for _, c := range []struct {
+		goos, name string
+		want       bool
+	}{
+		{"darwin", "com.apple.metadata:_kMDItemUserTags", true},
+		{"darwin", "com.apple.metadata:kMDItemFinderComment", true},
+		{"darwin", "com.apple.FinderInfo", true},
+		{"darwin", "com.apple.ResourceFork", true},
+		{"darwin", "com.fileregister.id#S", true},
+		{"darwin", "com.apple.provenance", false},
+		{"darwin", "com.apple.macl", false},
+		{"darwin", "com.apple.quarantine", false},
+		{"linux", "user.xdg.tags", true},
+		{"linux", "user.com.fileregister.id", true},
+		{"linux", "security.selinux", false},
+		{"linux", "system.posix_acl_access", false},
+		{"linux", "trusted.overlay.origin", false},
+	} {
+		if got := usersXattr(c.goos, c.name); got != c.want {
+			t.Errorf("usersXattr(%s, %s) = %v, want %v", c.goos, c.name, got, c.want)
+		}
+	}
+}

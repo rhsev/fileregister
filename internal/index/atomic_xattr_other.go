@@ -2,4 +2,4 @@
 
 package index
 
-func copyXattrs(src, dst string) {}
+func copyXattrs(src, dst string) error { return nil }
