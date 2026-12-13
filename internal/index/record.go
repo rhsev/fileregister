@@ -12,6 +12,7 @@ package index
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -29,6 +30,8 @@ type Record struct {
 	ID      string   // decoded manually with UseNumber
 	Binders []string // binder is a set (array)
 }
+
+var errNotARecord = errors.New("not one JSON record")
 
 // ReadIndex returns the active memberships from collections/*.jsonl — every
 // type:ref record with a non-empty binder set (bookmarks are skipped).
@@ -61,7 +64,19 @@ func ReadIndex(notesDir string) ([]Record, error) {
 			dec := json.NewDecoder(strings.NewReader(line))
 			dec.UseNumber()
 			var raw map[string]json.RawMessage
-			if err := dec.Decode(&raw); err != nil {
+			// As ParseJSONObject: null is no record, and nothing may follow
+			// the object. Two records glued onto one line were read as the
+			// first here, while every other reader stopped at the line.
+			err := dec.Decode(&raw)
+			if err == nil && raw == nil {
+				err = errNotARecord
+			}
+			if err == nil {
+				if _, terr := dec.Token(); terr != io.EOF {
+					err = errNotARecord
+				}
+			}
+			if err != nil {
 				_ = fh.Close()
 				return nil, fmt.Errorf("%s:%d is not one JSON record — fix or remove that line", f, n)
 			}

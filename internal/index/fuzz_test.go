@@ -115,10 +115,6 @@ func FuzzReadIndex(f *testing.F) {
 		indexFile(t, notes, data)
 		refs, rerr := ReadAllRefs(notes)
 		recs, ierr := ReadIndex(notes)
-		if known := knownReaderDifference(data); known != "" {
-			t.Log("known finding, not checked:", known)
-			return
-		}
 		if (rerr == nil) != (ierr == nil) {
 			t.Fatalf("the readers disagree on %q:\nReadAllRefs: %v\nReadIndex:   %v", data, rerr, ierr)
 		}
@@ -144,28 +140,6 @@ func FuzzReadIndex(f *testing.F) {
 			}
 		}
 	})
-}
-
-// knownReaderDifference names the finding an input belongs to, or "". The
-// inputs are kept in testdata/fuzz/FuzzReadIndex; see there and the commit
-// that added them. The check goes on as soon as the readers agree.
-func knownReaderDifference(data []byte) string {
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-		if ParseJSONObject(line) != nil {
-			continue
-		}
-		// ReadAllRefs stops at this line. ReadIndex reads on when the line
-		// starts with something its decoder takes: an object followed by
-		// more text, or null.
-		if strings.HasPrefix(line, "{") || strings.HasPrefix(line, "null") {
-			return "ReadIndex accepts a line ReadAllRefs refuses: " + line
-		}
-	}
-	return ""
 }
 
 // Renaming and removing a binder: a second run changes nothing, lines that
