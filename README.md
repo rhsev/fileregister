@@ -207,7 +207,17 @@ register reindex --dry-run
 
 ## Installation
 
-**Apple Silicon: download the prebuilt bundle** from the [latest release](https://github.com/rhsev/fileregister/releases/latest). `fileregister-macos-arm64.tar.gz` unpacks to a folder with `register`, the `fileanchor` engine and `grubber`, in the layout register expects. Fetched with `curl` it runs as-is; after a browser download, clear the quarantine flag once in that folder: `xattr -dr com.apple.quarantine register libexec`.
+**Apple Silicon: install with [Homebrew](https://brew.sh).**
+
+```sh
+brew tap rhsev/tap
+brew trust rhsev/tap
+brew install fileregister
+```
+
+This installs `register`, the `fileanchor` engine and `grubber`. Homebrew builds `fileanchor` from source, which needs the Command Line Tools. `brew trust` is needed once, because the formula depends on two others from the same tap.
+
+**Apple Silicon: or download the prebuilt bundle** from the [latest release](https://github.com/rhsev/fileregister/releases/latest). `fileregister-macos-arm64.tar.gz` unpacks to a folder with `register`, the `fileanchor` engine and `grubber`, in the layout register expects. Fetched with `curl` it runs as-is; after a browser download, clear the quarantine flag once in that folder: `xattr -dr com.apple.quarantine register libexec`.
 
 **Linux: download the prebuilt bundle** for your architecture from the same release, `fileregister-linux-amd64.tar.gz` or `fileregister-linux-arm64.tar.gz`. It holds the same three programs, built for Linux. Linux needs kernel 6.6 or later and a file system with user extended attributes (ext4, btrfs, xfs), and registered files lie below one of the engine's roots, by default the home folder. `INSTALL.txt` in the bundle and fileanchor's [PLATFORMS.md](https://github.com/rhsev/fileanchor/blob/main/PLATFORMS.md) give the details.
 
