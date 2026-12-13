@@ -50,25 +50,25 @@ func WriteInPlace(path string, data []byte) error {
 		if errors.Is(err, fs.ErrExist) {
 			return fmt.Errorf("%s: another write is under way; %s is its journal", path, journal)
 		}
-		os.Remove(journal)
+		_ = os.Remove(journal) // the error returned below is the one that counts
 		return err
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY, 0)
 	if err != nil {
-		os.Remove(journal)
+		_ = os.Remove(journal)
 		return err
 	}
 	// Write first, then cut: the file is never shorter than what is written.
 	if _, err := f.WriteAt(data, 0); err != nil {
-		f.Close()
+		_ = f.Close()
 		return fmt.Errorf("%s: writing failed halfway (%v); %s holds the new content", path, err, journal)
 	}
 	if err := f.Truncate(int64(len(data))); err != nil {
-		f.Close()
+		_ = f.Close()
 		return fmt.Errorf("%s: writing failed halfway (%v); %s holds the new content", path, err, journal)
 	}
 	if err := f.Sync(); err != nil {
-		f.Close()
+		_ = f.Close()
 		return fmt.Errorf("%s: syncing failed (%v); %s holds the new content", path, err, journal)
 	}
 	if err := f.Close(); err != nil {
@@ -83,11 +83,11 @@ func writeSynced(path string, data []byte) error {
 		return err
 	}
 	if _, err := f.Write(data); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if err := f.Sync(); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	return f.Close()

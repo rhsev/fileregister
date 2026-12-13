@@ -238,7 +238,7 @@ func promoteRecords(records []map[string]any, mdTarget, binder string) (int, int
 	for _, rec := range records {
 		id := index.AsString(rec["id"])
 		if id == "" {
-			os.Stderr.WriteString("  Warning: skipping record without id\n")
+			fmt.Fprint(os.Stderr, "  Warning: skipping record without id\n")
 			failed++
 			continue
 		}
@@ -277,7 +277,7 @@ func promoteRecords(records []map[string]any, mdTarget, binder string) (int, int
 	}
 
 	if len(blocks) > 0 {
-		os.MkdirAll(filepath.Dir(mdTarget), 0755)
+		_ = os.MkdirAll(filepath.Dir(mdTarget), 0755) // writeNote below reports a folder that is not there
 		body := strings.Join(blocks, "\n")
 		content := body
 		existingNote, crlf, err := readNote(mdTarget)
@@ -649,7 +649,7 @@ func mdFileWriteMany(recs []index.RefRecord, targetPath string) []string {
 			fmt.Fprintf(os.Stderr, "  Error: reading %s failed: %v\n", targetPath, err)
 			return fail()
 		}
-		os.MkdirAll(filepath.Dir(targetPath), 0755)
+		_ = os.MkdirAll(filepath.Dir(targetPath), 0755) // writeNote below reports a folder that is not there
 	}
 
 	appended := 0
@@ -755,7 +755,7 @@ func upsertFrontmatterField(path, key, value string) (string, error) {
 		if !os.IsNotExist(err) {
 			return "", err
 		}
-		os.MkdirAll(filepath.Dir(path), 0755)
+		_ = os.MkdirAll(filepath.Dir(path), 0755) // AtomicWrite below reports a folder that is not there
 		fm := "---\n" + yamlLine(key, value) + "\n---\n"
 		if werr := index.AtomicWrite(path, []byte(fm)); werr != nil {
 			return "", werr

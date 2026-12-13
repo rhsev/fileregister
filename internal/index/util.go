@@ -17,7 +17,7 @@ func JSONVal(v any) string {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)
-	enc.Encode(v)
+	_ = enc.Encode(v) // v is a parsed record or plain values, and those always encode
 	return strings.TrimRight(b.String(), "\n")
 }
 

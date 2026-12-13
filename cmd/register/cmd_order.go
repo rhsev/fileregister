@@ -430,7 +430,7 @@ func orderWriteOverride(note, binder string, rec map[string]any, field string, v
 	if err == nil {
 		content = chomp(existingNote) + "\n\n" + block
 	} else if os.IsNotExist(err) {
-		os.MkdirAll(filepath.Dir(note), 0755)
+		_ = os.MkdirAll(filepath.Dir(note), 0755) // writeNote below reports a folder that is not there
 	} else {
 		// Existing note, unreadable — writing now would clobber it.
 		fmt.Fprintf(os.Stderr, "Error: reading %s failed: %v\n", note, err)
@@ -521,7 +521,7 @@ func orderWriteOverrides(note, binder string, byID map[string]map[string]any, fi
 	if err == nil {
 		content = chomp(existingNote) + "\n\n" + body
 	} else if os.IsNotExist(err) {
-		os.MkdirAll(filepath.Dir(note), 0755)
+		_ = os.MkdirAll(filepath.Dir(note), 0755) // writeNote below reports a folder that is not there
 	} else {
 		fmt.Fprintf(os.Stderr, "Error: reading %s failed: %v\n", note, err)
 		return false

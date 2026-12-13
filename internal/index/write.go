@@ -225,13 +225,13 @@ func JSONLWriteMany(records []RefRecord, targetPath string) ([]string, error) {
 		if needsNL {
 			// A torn earlier append left no trailing newline; don't glue onto it.
 			if _, err := f.WriteString("\n"); err != nil {
-				f.Close()
+				_ = f.Close()
 				return actions, err
 			}
 		}
 		for _, rec := range appends {
 			if _, err := f.WriteString(JSONVal(rec) + "\n"); err != nil {
-				f.Close()
+				_ = f.Close()
 				return actions, err
 			}
 		}

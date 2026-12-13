@@ -38,7 +38,7 @@ func ensureSchemaDir(dir string) {
 	if data, err := os.ReadFile(p); err == nil && strings.TrimSpace(string(data)) == "3" {
 		return
 	}
-	os.MkdirAll(dir, 0755)
+	_ = os.MkdirAll(dir, 0755) // AtomicWrite below reports a folder that is not there
 	if err := index.AtomicWrite(p, []byte("3\n")); err != nil {
 		fmt.Fprintf(os.Stderr, "Warning: writing %s failed: %v\n", p, err)
 	}
@@ -167,7 +167,7 @@ func cmdUnmarshal(args []string) int {
 		return 1
 	}
 	collections := filepath.Join(notesDir, "collections")
-	os.MkdirAll(collections, 0755)
+	_ = os.MkdirAll(collections, 0755) // tar below fails when the folder is not there
 	jsonlRoot, err := filepath.EvalSymlinks(collections)
 	if err != nil {
 		jsonlRoot = collections
@@ -183,8 +183,8 @@ func cmdUnmarshal(args []string) int {
 		name = "container"
 	}
 	staging := filepath.Join(importDir, name)
-	os.RemoveAll(staging)
-	os.MkdirAll(staging, 0755)
+	_ = os.RemoveAll(staging)
+	_ = os.MkdirAll(staging, 0755) // tar below fails when the folder is not there
 	if out, terr := exec.Command("tar", "-xzf", container, "-C", staging).CombinedOutput(); terr != nil {
 		fmt.Fprintf(os.Stderr, "Error: tar failed to extract %s\n%s", container, out)
 		return 1
@@ -430,7 +430,7 @@ func cmdUnmarshal(args []string) int {
 
 		// Place the file, re-bookmark under the SAME id, regenerate binder xattr
 		// AND the star — a self-complete restore.
-		os.MkdirAll(filepath.Dir(target), 0755)
+		_ = os.MkdirAll(filepath.Dir(target), 0755) // copyFile below reports a folder that is not there
 		if err := copyFile(src, target); err != nil {
 			fmt.Fprintln(os.Stderr, "register:", err)
 			flush()
@@ -453,7 +453,7 @@ func cmdUnmarshal(args []string) int {
 		index.StatusMark(target, len(binders) > 0)
 
 		appendRefs(entry)
-		os.Remove(src) // imported → drop from staging
+		_ = os.Remove(src) // imported → drop from staging
 		imported++
 	}
 
@@ -508,7 +508,7 @@ func cmdUnmarshal(args []string) int {
 			fmt.Fprintln(os.Stderr, "register:", err)
 			return 1
 		}
-		os.Remove(src)
+		_ = os.Remove(src) // placed; the copy in staging is not needed any more
 		placedNotes++
 	}
 
@@ -541,8 +541,8 @@ func cmdUnmarshal(args []string) int {
 		}
 	}
 	if parked == 0 && len(keptNotes) == 0 && len(scatteredNotes) == 0 {
-		os.RemoveAll(staging) // nothing left behind → clean up
-		os.Remove(importDir)  // and import/ itself once no other container waits there
+		_ = os.RemoveAll(staging) // nothing left behind → clean up
+		_ = os.Remove(importDir)  // and import/ itself once no other container waits there
 	}
 	// As in restore: exit 0 only when nothing is left for the user.
 	if bookmarkFailed > 0 || parked > 0 || len(keptNotes) > 0 {
@@ -615,7 +615,7 @@ func placeEntry(db map[string]string, entry map[string]any, label, inner string,
 			if other := otherIdentity(db, target, index.AsString(entry["id"])); other != "" {
 				return placed{reason: fmt.Sprintf("%s — %s is already registered here as id %s", label, target, other)}
 			}
-			os.Remove(src)
+			_ = os.Remove(src) // the file in place has the same content
 			return placed{target: target, adopted: true}
 		}
 		if !force {
@@ -635,6 +635,6 @@ func placeEntry(db map[string]string, entry map[string]any, label, inner string,
 		os.Remove(target)
 		return placed{reason: fmt.Sprintf("%s — %s", label, why)}
 	}
-	os.Remove(src)
+	_ = os.Remove(src) // placed; the copy in staging is not needed any more
 	return placed{target: target}
 }

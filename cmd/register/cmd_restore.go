@@ -116,13 +116,13 @@ func cmdRestore(args []string) int {
 			fmt.Fprintln(os.Stderr, "register:", err)
 			return 1
 		}
-		defer os.RemoveAll(staging)
+		defer func() { _ = os.RemoveAll(staging) }()
 		keep = func(n string) bool { return !strings.HasPrefix(n, "files/") }
 	} else {
 		// What an earlier run parked here came from the container and is
 		// unpacked again.
 		staging = filepath.Join(importDir(notesDir), name)
-		os.RemoveAll(staging)
+		_ = os.RemoveAll(staging)
 		if err := os.MkdirAll(staging, 0755); err != nil {
 			fmt.Fprintln(os.Stderr, "register:", err)
 			return 1
@@ -132,7 +132,7 @@ func cmdRestore(args []string) int {
 	if xerr != nil {
 		fmt.Fprintln(os.Stderr, "Error:", xerr)
 		if !dry {
-			os.RemoveAll(staging)
+			_ = os.RemoveAll(staging)
 		}
 		return 1
 	}
@@ -496,7 +496,7 @@ func cmdRestore(args []string) int {
 				fmt.Fprintf(os.Stderr, "Error: writing %s failed: %v\n", n, err)
 				return 1
 			}
-			os.Remove(entries["index/"+n].path)
+			_ = os.Remove(entries["index/"+n].path) // written; the copy in staging is not needed any more
 		}
 		for i := range notes {
 			ni := &notes[i]
@@ -645,7 +645,7 @@ func indexMatchesSnapshot(container, collections string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	_, entries, err := extractContainer(container, tmp, func(n string) bool {
 		return strings.HasPrefix(n, "index/") && strings.HasSuffix(n, ".jsonl")
 	})
@@ -770,6 +770,6 @@ func cleanupStaging(dry bool, staging, notesDir string) {
 	if dry {
 		return
 	}
-	os.RemoveAll(staging)
-	os.Remove(importDir(notesDir))
+	_ = os.RemoveAll(staging)
+	_ = os.Remove(importDir(notesDir)) // stays while another container waits there
 }

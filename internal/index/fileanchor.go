@@ -207,8 +207,8 @@ func (a *anchor) poison(err error) error {
 	a.err = err
 	a.done = true
 	if a.cmd != nil && a.cmd.Process != nil {
-		a.cmd.Process.Kill()
-		a.cmd.Wait()
+		_ = a.cmd.Process.Kill()
+		_ = a.cmd.Wait()
 	}
 	return err
 }
@@ -239,9 +239,9 @@ func (a *anchor) shutdown() {
 	}
 	a.done = true
 	if a.in != nil {
-		a.in.Close()
+		_ = a.in.Close()
 	}
-	a.cmd.Wait()
+	_ = a.cmd.Wait()
 }
 
 // anchorSymbol maps an engine action response to fileregister's add/remove

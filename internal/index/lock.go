@@ -43,14 +43,14 @@ func flockFile(lockPath string) error {
 	if fi, serr := f.Stat(); serr == nil {
 		for _, held := range lockHeld {
 			if hi, herr := held.Stat(); herr == nil && os.SameFile(fi, hi) {
-				f.Close()
+				_ = f.Close()
 				lockHeld[lockPath] = held
 				return nil
 			}
 		}
 	}
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	lockHeld[lockPath] = f

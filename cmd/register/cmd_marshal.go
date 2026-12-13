@@ -210,7 +210,7 @@ func cmdMarshal(args []string) int {
 		fmt.Fprintln(os.Stderr, "register:", err)
 		return 1
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 
 	root := filepath.Join(tmp, marshalDirName(binder))
 	filesDir := filepath.Join(root, "files")
@@ -369,7 +369,7 @@ func cmdMarshal(args []string) int {
 	}
 	for _, e := range manifest {
 		if _, werr := fmt.Fprintln(mf, index.JSONVal(e)); werr != nil {
-			mf.Close()
+			_ = mf.Close() // the write error above is the one reported
 			fmt.Fprintf(os.Stderr, "Error: writing manifest failed: %v\n", werr)
 			return 1
 		}
@@ -382,14 +382,14 @@ func cmdMarshal(args []string) int {
 	// As in snapshot: a container already at out stays until the new one is
 	// complete, and a failed tar leaves no half-written file in its place.
 	partial := out + ".partial"
-	os.Remove(partial)
+	_ = os.Remove(partial) // what an earlier run left, if anything
 	if err := tarCreate(partial, tmp, filepath.Base(root)); err != nil {
-		os.Remove(partial)
+		_ = os.Remove(partial)
 		fmt.Fprintf(os.Stderr, "Error: tar failed to create %s\n", out)
 		return 1
 	}
 	if err := os.Rename(partial, out); err != nil {
-		os.Remove(partial)
+		_ = os.Remove(partial)
 		fmt.Fprintf(os.Stderr, "Error: writing %s failed: %v\n", out, err)
 		return 1
 	}
@@ -456,13 +456,13 @@ func copyFile(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }() // opened for reading only
 	out, err := os.Create(dst)
 	if err != nil {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
+		_ = out.Close()
 		return err
 	}
 	return out.Close()

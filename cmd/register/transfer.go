@@ -253,7 +253,7 @@ func fileDigest(path string) (int64, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // opened for reading only
 	h := sha256.New()
 	n, err := io.Copy(h, f)
 	if err != nil {
@@ -269,7 +269,7 @@ func copyFileHashed(src, dst string) (int64, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }() // opened for reading only
 	out, err := os.Create(dst)
 	if err != nil {
 		return 0, "", err
@@ -304,13 +304,13 @@ func moveOrCopy(src, dst string, mtime time.Time) error {
 		return nil
 	}
 	if _, _, err := copyFileHashed(src, dst); err != nil {
-		os.Remove(dst)
+		_ = os.Remove(dst)
 		return err
 	}
 	if !mtime.IsZero() {
 		os.Chtimes(dst, mtime, mtime)
 	}
-	os.Remove(src)
+	_ = os.Remove(src) // placed; the copy in staging is not needed any more
 	return nil
 }
 
@@ -417,7 +417,7 @@ func snapshotFileLines(container string) (map[string]map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	_, entries, err := extractContainer(container, tmp, func(n string) bool { return n == "files.jsonl" })
 	if err != nil {
 		return nil, err
@@ -508,7 +508,9 @@ func newContentFinder(roots []string, sizes map[int64]bool, skip []string) *cont
 		if real, err := filepath.EvalSymlinks(root); err == nil {
 			walked = real
 		}
-		filepath.WalkDir(walked, func(p string, d fs.DirEntry, err error) error {
+		// The callback skips what it cannot read and returns no error, so
+		// WalkDir has none to return.
+		_ = filepath.WalkDir(walked, func(p string, d fs.DirEntry, err error) error {
 			if err == nil && walked != root {
 				p = root + strings.TrimPrefix(p, walked)
 			}
@@ -567,7 +569,7 @@ func (f *contentFinder) find(size int64, sum string, claimed map[string]bool) []
 func manifestInt(v any) int64 {
 	var n int64 = -1
 	if s := index.AsString(v); s != "" {
-		fmt.Sscan(s, &n)
+		_, _ = fmt.Sscan(s, &n) // n stays -1 for what is not a number
 	}
 	return n
 }

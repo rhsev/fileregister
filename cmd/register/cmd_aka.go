@@ -321,16 +321,6 @@ func mdStripAka(path, id string, current, handles []string) (int, error) {
 	return n, err
 }
 
-// anyIn reports whether any element of xs is in set.
-func anyIn(xs, set []string) bool {
-	for _, x := range xs {
-		if containsStr(set, x) {
-			return true
-		}
-	}
-	return false
-}
-
 // hasLabel and anyLabelIn compare handles as the index does: a handle a note
 // holds decomposed (NFD) is the handle the index holds composed.
 func hasLabel(set []string, s string) bool {

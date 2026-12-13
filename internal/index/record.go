@@ -62,7 +62,7 @@ func ReadIndex(notesDir string) ([]Record, error) {
 			dec.UseNumber()
 			var raw map[string]json.RawMessage
 			if err := dec.Decode(&raw); err != nil {
-				fh.Close()
+				_ = fh.Close()
 				return nil, fmt.Errorf("%s:%d is not one JSON record — fix or remove that line", f, n)
 			}
 			// type must be "ref"
@@ -103,13 +103,13 @@ func ReadIndex(notesDir string) ([]Record, error) {
 				if err := json.Unmarshal(rawID, &num); err == nil {
 					id = num.String()
 				} else {
-					json.Unmarshal(rawID, &id)
+					_ = json.Unmarshal(rawID, &id) // an id that is neither number nor string stays empty
 				}
 			}
 			recs = append(recs, Record{Type: typ, ID: id, Binders: binders})
 		}
 		err = scanner.Err()
-		fh.Close()
+		_ = fh.Close()
 		if err != nil {
 			return nil, fmt.Errorf("reading %s stopped after line %d: %w", f, n, err)
 		}
@@ -147,7 +147,7 @@ func ReadAllRefs(notesDir string) ([]map[string]any, error) {
 			}
 			rec := ParseJSONObject(line)
 			if rec == nil {
-				fh.Close()
+				_ = fh.Close()
 				return nil, fmt.Errorf("%s:%d is not one JSON record — fix or remove that line", f, n)
 			}
 			if t, _ := rec["type"].(string); t != "ref" {
@@ -157,7 +157,7 @@ func ReadAllRefs(notesDir string) ([]map[string]any, error) {
 			recs = append(recs, rec)
 		}
 		err = sc.Err()
-		fh.Close()
+		_ = fh.Close()
 		if err != nil {
 			return nil, fmt.Errorf("reading %s stopped after line %d: %w", f, n, err)
 		}

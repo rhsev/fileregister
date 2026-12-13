@@ -135,7 +135,7 @@ func holdsEntries(dir string) bool {
 	if err != nil {
 		return false
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }() // opened for reading only
 	names, _ := d.Readdirnames(1)
 	return len(names) > 0
 }

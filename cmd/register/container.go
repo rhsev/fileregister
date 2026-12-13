@@ -72,7 +72,7 @@ func (w *tarWriter) file(name, src string) (int64, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }() // opened for reading only
 	fi, err := in.Stat()
 	if err != nil {
 		return 0, "", err
@@ -121,7 +121,7 @@ func extractContainer(tgz, dest string, keep func(name string) bool) (string, ma
 	if err != nil {
 		return "", nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // opened for reading only
 	gz, err := gzip.NewReader(f)
 	if err != nil {
 		return "", nil, fmt.Errorf("%s is not a gzip archive: %w", tgz, err)

@@ -22,13 +22,13 @@ func AtomicWrite(path string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name()) // no-op once the rename has happened
+	defer func() { _ = os.Remove(tmp.Name()) }() // no-op once the rename has happened
 	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return err
 	}
 	if err := tmp.Sync(); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return err
 	}
 	if err := tmp.Close(); err != nil {
@@ -50,8 +50,8 @@ func AtomicWrite(path string, data []byte) error {
 	}
 	// fsync the directory so the rename itself survives a crash.
 	if d, derr := os.Open(dir); derr == nil {
-		d.Sync()
-		d.Close()
+		_ = d.Sync() // the file is in place whether or not the folder syncs
+		_ = d.Close()
 	}
 	return nil
 }

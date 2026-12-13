@@ -196,15 +196,15 @@ func cmdSnapshot(args []string) int {
 	// is already at out stays until the new one is complete, and a run that
 	// fails leaves it as it was.
 	partial := out + ".partial"
-	os.Remove(partial)
+	_ = os.Remove(partial) // what an earlier run left, if anything
 	tw, err := newTarWriter(partial, top)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "register:", err)
 		return 1
 	}
 	fail := func(err error) int {
-		tw.close()
-		os.Remove(partial)
+		_ = tw.close()
+		_ = os.Remove(partial)
 		fmt.Fprintf(os.Stderr, "Error: writing %s failed: %v\n", out, err)
 		return 1
 	}
@@ -323,12 +323,12 @@ func cmdSnapshot(args []string) int {
 		return fail(err)
 	}
 	if err := tw.close(); err != nil {
-		os.Remove(partial)
+		_ = os.Remove(partial)
 		fmt.Fprintf(os.Stderr, "Error: writing %s failed: %v\n", out, err)
 		return 1
 	}
 	if err := os.Rename(partial, out); err != nil {
-		os.Remove(partial)
+		_ = os.Remove(partial)
 		fmt.Fprintf(os.Stderr, "Error: writing %s failed: %v\n", out, err)
 		return 1
 	}
