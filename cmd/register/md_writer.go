@@ -131,12 +131,19 @@ func readNote(path string) (content string, style noteStyle, err error) {
 	// \r\n line in an LF note must not turn every line into \r\n.
 	if n := strings.Count(s, "\r\n"); n > 0 {
 		style.crlf = 2*n > strings.Count(s, "\n")
-		s = strings.ReplaceAll(s, "\r\n", "\n")
+		// Every carriage return before the line feed goes, not only the
+		// last: of \r\r\n a \r\n stayed in the text, was written back as it
+		// was and read as a plain line ending the next time, so the note
+		// changed once more with every write.
+		s = crlfRe.ReplaceAllString(s, "\n")
 	}
 	return s, style, nil
 }
 
 const utf8BOM = "\xef\xbb\xbf"
+
+// crlfRe is a line ending with its carriage returns.
+var crlfRe = regexp.MustCompile(`\r+\n`)
 
 // noteStyle is what readNote took off a note and writeNote puts back.
 type noteStyle struct {

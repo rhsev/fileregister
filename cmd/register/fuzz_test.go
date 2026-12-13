@@ -414,10 +414,6 @@ func FuzzReadWriteNote(f *testing.F) {
 				t.Fatalf("a note with one kind of line ending was changed:\n%q\n%q", data, first)
 			}
 		}
-		if strings.Contains(plain, "\r\r\n") {
-			t.Log("known finding, not checked: a carriage return before a line ending is taken off, one per write")
-			return
-		}
 		content2, style2, err := readNote(path)
 		if err != nil {
 			t.Fatal(err)
