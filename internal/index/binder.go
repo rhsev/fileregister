@@ -40,6 +40,12 @@ func BinderNameProblem(name string) string {
 	if n := norm.NFC.String(name); IsStatusStar(n) {
 		return "is the status mark " + n
 	}
+	// An index line is JSON and a note is YAML, and neither holds a byte
+	// that is not UTF-8: the name would come back with U+FFFD in its place,
+	// as another binder.
+	if !utf8.ValidString(name) {
+		return "is not valid UTF-8"
+	}
 	if strings.Contains(name, ",") {
 		return "contains a comma"
 	}

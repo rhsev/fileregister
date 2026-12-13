@@ -384,14 +384,10 @@ func FuzzBinderName(f *testing.F) {
 			if len(NFC(name)) > MaxBinderBytes || IsStatusStar(NFC(name)) {
 				t.Fatalf("accepted: %q", name)
 			}
-			if !utf8.ValidString(name) {
-				t.Log("known finding, not checked: a name that is not valid UTF-8 is accepted")
-			} else {
-				rec := ParseJSONObject(JSONVal(map[string]any{"type": "ref", "id": "1", "binder": NormalizeBinders(name)}))
-				got := AsStrings(rec["binder"])
-				if len(got) != 1 || got[0] != NFC(name) {
-					t.Fatalf("binder %q comes back from an index line as %q", name, got)
-				}
+			rec := ParseJSONObject(JSONVal(map[string]any{"type": "ref", "id": "1", "binder": NormalizeBinders(name)}))
+			got := AsStrings(rec["binder"])
+			if len(got) != 1 || got[0] != NFC(name) {
+				t.Fatalf("binder %q comes back from an index line as %q", name, got)
 			}
 		}
 		if SameBinder(name, other) != SameBinder(other, name) {
