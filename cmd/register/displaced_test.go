@@ -16,13 +16,17 @@ func displacedCase(t *testing.T) (stub, real []string, notes, moved, newcomer st
 	anchor := engineBin(t)
 	home := t.TempDir()
 	notes = t.TempDir()
-	os.MkdirAll(filepath.Join(notes, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(notes, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	dir, _ := filepath.EvalSymlinks(t.TempDir())
 	newcomer = filepath.Join(dir, "doc.txt")
 	writeFile(t, newcomer, "original")
 	blob := engineSave(t, anchor, newcomer)
 	share := filepath.Join(home, ".local", "share", "fileregister")
-	os.MkdirAll(share, 0755)
+	if err := os.MkdirAll(share, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(share, "bookmarks.json"), `{"800000001":"`+blob+`"}`)
 	writeFile(t, filepath.Join(notes, "collections", "inbox.jsonl"),
 		`{"type":"ref","id":"800000001","binder":["Docs"],"filename":"doc.txt"}`+"\n")
@@ -32,7 +36,9 @@ func displacedCase(t *testing.T) (stub, real []string, notes, moved, newcomer st
 		t.Fatalf("first refresh: exit %d\n%s", code, stderr)
 	}
 
-	os.MkdirAll(filepath.Join(dir, "elsewhere"), 0755)
+	if err := os.MkdirAll(filepath.Join(dir, "elsewhere"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	moved = filepath.Join(dir, "elsewhere", "renamed.txt")
 	if err := os.Rename(newcomer, moved); err != nil {
 		t.Fatal(err)
@@ -106,8 +112,8 @@ func TestDisplacedFileWithTwoCarriersNeedsAnAnswer(t *testing.T) {
 
 	// --interactive, answer 2: the file in the old place.
 	r, w, _ := os.Pipe()
-	w.WriteString("2\n")
-	w.Close()
+	_, _ = w.WriteString("2\n")
+	_ = w.Close()
 	oldIn := os.Stdin
 	os.Stdin = r
 	stdout, _, code = runGoRepair(t, stub, "--interactive")

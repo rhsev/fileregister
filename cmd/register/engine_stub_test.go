@@ -118,35 +118,35 @@ func runEngineStub(confPath string) {
 				By    string `json:"by"`
 				Value string `json:"value"`
 			}
-			json.Unmarshal([]byte(line), &req) // not JSON: passed through as it is
+			_ = json.Unmarshal([]byte(line), &req) // not JSON: passed through as it is
 			gone, isGone := s.Gone[req.Blob]
 			moved, isDisplaced := s.Displaced[req.Blob]
 			switch {
 			case s.DieOn != "" && req.Op == s.DieOn:
-				engine.Process.Kill()
+				_ = engine.Process.Kill()
 				os.Exit(1)
 			case s.Searchable != "" && req.Op == "searchable":
-				fmt.Fprintln(out, s.Searchable)
+				_, _ = fmt.Fprintln(out, s.Searchable)
 			case req.Op == "query" && req.By == "id" && s.ByID[req.Value] != nil:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "paths": s.ByID[req.Value]})
-				fmt.Fprintln(out, string(reply))
+				_, _ = fmt.Fprintln(out, string(reply))
 			case req.Op == "query" && req.By == "groups" && s.ByGroups[req.Value] != nil:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "paths": s.ByGroups[req.Value]})
-				fmt.Fprintln(out, string(reply))
+				_, _ = fmt.Fprintln(out, string(reply))
 			case req.Op == "query" && req.By == "tag" && s.ByTag[req.Value] != nil:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "paths": s.ByTag[req.Value]})
-				fmt.Fprintln(out, string(reply))
+				_, _ = fmt.Fprintln(out, string(reply))
 			case req.Op == "resolve" && isDisplaced:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "path": moved[0], "stale": true, "at_old_path": moved[1]})
-				fmt.Fprintln(out, string(reply))
+				_, _ = fmt.Fprintln(out, string(reply))
 			case req.Op == "resolve" && isGone:
 				reply, _ := json.Marshal(map[string]any{"ok": true, "path": gone})
-				fmt.Fprintln(out, string(reply))
+				_, _ = fmt.Fprintln(out, string(reply))
 			default:
 				if !strings.HasSuffix(line, "\n") {
 					line += "\n"
 				}
-				toEngine.Write([]byte(line))
+				_, _ = toEngine.Write([]byte(line))
 				reply, _ := fromEngine.ReadString('\n')
 				reply = strings.TrimRight(reply, "\n")
 				if req.Op == "resolve" && noPath[req.Blob] {
@@ -157,15 +157,15 @@ func runEngineStub(confPath string) {
 						reply = string(b)
 					}
 				}
-				fmt.Fprintln(out, reply)
+				_, _ = fmt.Fprintln(out, reply)
 			}
-			out.Flush()
+			_ = out.Flush()
 		}
 		if rerr != nil {
 			break
 		}
 	}
-	toEngine.Close()
-	engine.Wait()
+	_ = toEngine.Close()
+	_ = engine.Wait()
 	os.Exit(0)
 }

@@ -20,7 +20,9 @@ func TestSnapshotKeepsTheOldOneWhenItFails(t *testing.T) {
 	writeFile(t, out, "the old snapshot")
 
 	// Something in the way of the partial file: the run cannot write.
-	os.MkdirAll(out+".partial", 0755)
+	if err := os.MkdirAll(out+".partial", 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(out+".partial", "x"), "in the way")
 	if _, _, code := runIn(t, fx.env, cmdSnapshot, "--out", out); code != 1 {
 		t.Fatalf("snapshot with a blocked partial file: exit %d, want 1", code)
@@ -29,7 +31,9 @@ func TestSnapshotKeepsTheOldOneWhenItFails(t *testing.T) {
 		t.Errorf("the failed run touched the old snapshot: %q", got)
 	}
 
-	os.RemoveAll(out + ".partial")
+	if err := os.RemoveAll(out + ".partial"); err != nil {
+		t.Fatal(err)
+	}
 	if so, se, code := runIn(t, fx.env, cmdSnapshot, "--out", out); code != 0 {
 		t.Fatalf("snapshot over an old one: exit %d\n%s\n%s", code, so, se)
 	}
@@ -47,7 +51,9 @@ func TestMarshalKeepsTheOldOneWhenItFails(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "ship.tar.gz")
 	writeFile(t, out, "the old container")
 
-	os.MkdirAll(out+".partial", 0755)
+	if err := os.MkdirAll(out+".partial", 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(out+".partial", "x"), "in the way")
 	if _, _, code := runGoMarshal(t, env, "--binder", "Ship", "--out", out); code != 1 {
 		t.Fatalf("marshal with a blocked partial file: exit %d, want 1", code)
@@ -56,7 +62,9 @@ func TestMarshalKeepsTheOldOneWhenItFails(t *testing.T) {
 		t.Errorf("the failed run touched the old container: %q", got)
 	}
 
-	os.RemoveAll(out + ".partial")
+	if err := os.RemoveAll(out + ".partial"); err != nil {
+		t.Fatal(err)
+	}
 	if so, se, code := runGoMarshal(t, env, "--binder", "Ship", "--out", out); code != 0 {
 		t.Fatalf("marshal over an old container: exit %d\n%s\n%s", code, so, se)
 	}
@@ -115,7 +123,9 @@ func TestRestoreParksASecondFileForTheSameTarget(t *testing.T) {
 
 	home := t.TempDir()
 	notes := filepath.Join(home, "Notes")
-	os.MkdirAll(notes, 0755)
+	if err := os.MkdirAll(notes, 0755); err != nil {
+		t.Fatal(err)
+	}
 	into := filepath.Join(t.TempDir(), "elsewhere")
 	so, se, _ := runIn(t, snapEnv(home, notes, anchor), cmdRestore, twice, "--into", into)
 	if !strings.Contains(so+se, "another file of this snapshot goes to") {
@@ -141,7 +151,9 @@ func TestRestoreOfARegisteredNote(t *testing.T) {
 
 	home := t.TempDir()
 	notes := filepath.Join(home, "Notes")
-	os.MkdirAll(notes, 0755)
+	if err := os.MkdirAll(notes, 0755); err != nil {
+		t.Fatal(err)
+	}
 	into := filepath.Join(t.TempDir(), "elsewhere")
 	so, se, code := runIn(t, snapEnv(home, notes, anchor), cmdRestore, snap, "--into", into)
 	if code != 0 || strings.Contains(so+se, "could not place") || strings.Contains(so+se, "different note") {
@@ -268,7 +280,9 @@ func TestAnnotateProseKeepsTheBOM(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "inbox.jsonl"),
 		`{"type":"ref","id":"11","binder":["Anno"],"url":"x-devonthink-item://A","filename":"a.md"}`+"\n")
 	note := filepath.Join(col, "binder_Anno.md")

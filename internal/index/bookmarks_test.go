@@ -145,7 +145,9 @@ func TestDamagedDBIsNeverOverwritten(t *testing.T) {
 	}
 
 	// A missing file is an empty database, not an error.
-	os.Remove(dbPath)
+	if err := os.Remove(dbPath); err != nil {
+		t.Fatal(err)
+	}
 	if db, err := LoadDB(); err != nil || len(db) != 0 {
 		t.Errorf("missing file: LoadDB = %v, %v; want empty, nil", db, err)
 	}

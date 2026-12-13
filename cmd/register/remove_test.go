@@ -35,13 +35,13 @@ func runGoRemove(t *testing.T, env []string, args ...string) (string, string, in
 	code := cmdRemove(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -125,7 +125,9 @@ func TestRemove(t *testing.T) {
 func TestRemoveArg(t *testing.T) {
 	anchor := engineBin(t)
 	n := t.TempDir()
-	os.MkdirAll(filepath.Join(n, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(n, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	cases := map[string][]string{
 		"missing-binder": {"somefile.pdf"},
 		"missing-file":   {"--binder", "B"},

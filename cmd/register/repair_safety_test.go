@@ -54,8 +54,10 @@ func TestRepairRecordReportsWhatItCouldNotWrite(t *testing.T) {
 
 	f := filepath.Join(t.TempDir(), "locked.pdf")
 	writeFile(t, f, "x")
-	os.Chmod(f, 0444)
-	defer os.Chmod(f, 0644)
+	if err := os.Chmod(f, 0444); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chmod(f, 0644) }()
 
 	rec := map[string]any{"id": "123456789", "binder": []any{"proj"}}
 	id, failed := repairRecord(rec, f)
@@ -82,8 +84,12 @@ func TestAuditAndRefreshNoticeTrashAndSharedFiles(t *testing.T) {
 		}
 	}
 	// gone.txt goes to the Trash; b's record gets bound to a's file.
-	os.MkdirAll(filepath.Join(dir, ".Trash"), 0755)
-	os.Rename(trashed, filepath.Join(dir, ".Trash", "gone.txt"))
+	if err := os.MkdirAll(filepath.Join(dir, ".Trash"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(trashed, filepath.Join(dir, ".Trash", "gone.txt")); err != nil {
+		t.Fatal(err)
+	}
 	restore := setEnv(t, env)
 	index.ResetEngine()
 	bID := index.OfFileIDs(b)[0]

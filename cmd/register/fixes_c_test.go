@@ -72,7 +72,9 @@ func TestMarshalPacksAroundAFolderMember(t *testing.T) {
 	plain := filepath.Join(dir, "plain.txt")
 	pkg := filepath.Join(dir, "plan.graffle")
 	writeFile(t, plain, "plain")
-	os.MkdirAll(pkg, 0755)
+	if err := os.MkdirAll(pkg, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(pkg, "data.plist"), "x")
 	if _, e, code := runGoAdd(t, env, plain, pkg, "--binder", "Ship"); code != 0 {
 		t.Fatalf("add: %d %s", code, e)
@@ -102,7 +104,9 @@ func TestMarshalPacksAroundAFolderMember(t *testing.T) {
 func TestFindManifestIgnoresAPackedFileOfThatName(t *testing.T) {
 	root := t.TempDir()
 	top := filepath.Join(root, "akte")
-	os.MkdirAll(filepath.Join(top, "files"), 0755)
+	if err := os.MkdirAll(filepath.Join(top, "files"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(top, "files", "manifest.jsonl"), `{"type":"ref","id":"evil"}`+"\n")
 	if got := findManifest(root); got != "" {
 		t.Errorf("a packed file was taken for the manifest: %s", got)
@@ -122,7 +126,9 @@ func TestFindManifestIgnoresAPackedFileOfThatName(t *testing.T) {
 func TestCollectionsIsProtectedUnderAnotherSpelling(t *testing.T) {
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(filepath.Join(col, "sub"), 0755)
+	if err := os.MkdirAll(filepath.Join(col, "sub"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	alias := filepath.Join(notes, "alias")
 	if err := os.Symlink(col, alias); err != nil {
 		t.Fatal(err)

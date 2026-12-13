@@ -12,7 +12,9 @@ func TestReindexSplitsAListBinder(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "binder_proj.md"),
 		"### a.pdf\n```yaml\ntype: ref\nid: '800'\nbinder: [proj, other]\nfilename: a.pdf\n```\n\n"+
 			"### b.pdf\n```yaml\ntype: ref\nid: '801'\nbinder: 'Müller, Hans'\nfilename: b.pdf\n```\n")
@@ -31,7 +33,9 @@ func TestReindexNamesBlocksItCannotIndex(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "binder_proj.md"),
 		"### x.pdf\n```yaml\ntype: ref\naka: [unknown-handle]\nbinder: proj\n```\n")
 	out, errOut, _ := runGoReindex(t, cleanupEnv(t, notes))

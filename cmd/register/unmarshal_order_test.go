@@ -35,7 +35,7 @@ func unwritable(t *testing.T, path, content string) {
 	if err := os.Chmod(dir, 0555); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.Chmod(dir, 0755) })
+	t.Cleanup(func() { _ = os.Chmod(dir, 0755) })
 }
 
 func envHome(t *testing.T, env []string) string {
@@ -103,7 +103,9 @@ func TestUnmarshalWritesTheIndexBeforeTheBookmarks(t *testing.T) {
 	anchor := engineBin(t)
 	container := format2Container(t)
 	dest := t.TempDir()
-	os.MkdirAll(filepath.Join(dest, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dest, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	inbox := filepath.Join(dest, "collections", "inbox.jsonl")
 	env := unmarshalEnv(t, dest, anchor)
 	bookmarks := filepath.Join(envHome(t, env), ".local", "share", "fileregister", "bookmarks.json")

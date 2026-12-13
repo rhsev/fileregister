@@ -26,13 +26,13 @@ func runGoAudit(t *testing.T, env []string, args ...string) (string, string, int
 	code := cmdAudit(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -62,7 +62,9 @@ func setupAuditConsistent(t *testing.T, anchor string) (notes, home string) {
 
 	blob := engineSave(t, anchor, real)
 	share := filepath.Join(home, ".local", "share", "fileregister")
-	os.MkdirAll(share, 0755)
+	if err := os.MkdirAll(share, 0755); err != nil {
+		t.Fatal(err)
+	}
 	dbJSON, _ := json.Marshal(map[string]string{"810000001": blob})
 	writeFile(t, filepath.Join(share, "bookmarks.json"), string(dbJSON))
 
@@ -89,10 +91,14 @@ func TestAudit(t *testing.T) {
 
 	// broken: unresolvable bookmark → BROKEN BOOKMARK (normalize the notes dir).
 	bN, bH := t.TempDir(), t.TempDir()
-	os.MkdirAll(filepath.Join(bN, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(bN, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(bN, "collections", "inbox.jsonl"),
 		`{"type":"ref","id":"999999999","binder":["AudBroken"],"filename":"z.txt"}`+"\n")
-	os.MkdirAll(filepath.Join(bH, ".local", "share", "fileregister"), 0755)
+	if err := os.MkdirAll(filepath.Join(bH, ".local", "share", "fileregister"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	dead, _ := json.Marshal(map[string]string{"999999999": deadBlob(t, anchor, bH)})
 	writeFile(t, filepath.Join(bH, ".local", "share", "fileregister", "bookmarks.json"), string(dead))
 	bOut, bErr, bCode := runGoAudit(t, auditEnv(t, bN, bH, anchor))
@@ -102,7 +108,9 @@ func TestAudit(t *testing.T) {
 
 	// empty index.
 	eN := t.TempDir()
-	os.MkdirAll(filepath.Join(eN, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(eN, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	eOut, eErr, eCode := runGoAudit(t, auditEnv(t, eN, t.TempDir(), anchor))
 	assertGolden(t, "audit_empty", cliResult(eOut, eErr, eCode))
 }

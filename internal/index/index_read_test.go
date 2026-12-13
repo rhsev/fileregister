@@ -14,7 +14,9 @@ func writeIndex(t *testing.T, name, content string) string {
 	t.Helper()
 	dir := t.TempDir()
 	col := filepath.Join(dir, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(col, name), []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -37,8 +39,10 @@ func TestReadAllRefsRefusesAPartialIndex(t *testing.T) {
 
 	locked := writeIndex(t, "archive.jsonl", `{"type":"ref","id":"1"}`+"\n")
 	p := filepath.Join(locked, "collections", "archive.jsonl")
-	os.Chmod(p, 0)
-	defer os.Chmod(p, 0644)
+	if err := os.Chmod(p, 0); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chmod(p, 0644) }()
 	if _, err := ReadAllRefs(locked); err == nil {
 		t.Error("an unreadable index file was skipped")
 	}

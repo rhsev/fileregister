@@ -26,13 +26,13 @@ func runGoRefresh(t *testing.T, env []string, args ...string) (string, string, i
 	code := cmdRefresh(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -53,7 +53,9 @@ func setupRefreshCase(t *testing.T, anchor string) (notes, home string) {
 
 	blob := engineSave(t, anchor, real)
 	share := filepath.Join(home, ".local", "share", "fileregister")
-	os.MkdirAll(share, 0755)
+	if err := os.MkdirAll(share, 0755); err != nil {
+		t.Fatal(err)
+	}
 	dbJSON, _ := json.Marshal(map[string]string{"800000001": blob, "999999999": deadBlob(t, anchor, t.TempDir())})
 	writeFile(t, filepath.Join(share, "bookmarks.json"), string(dbJSON))
 
@@ -86,7 +88,9 @@ func TestRefresh(t *testing.T) {
 	assertRefresh(t, "dry-run", anchor, "--dry-run")
 
 	empty := t.TempDir()
-	os.MkdirAll(filepath.Join(empty, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(empty, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	gOut, gErr, gCode := runGoRefresh(t, refreshEnv(t, empty, t.TempDir(), anchor))
 	assertGolden(t, "refresh_empty", cliResult(gOut, gErr, gCode))
 }
@@ -97,12 +101,16 @@ func TestRefresh(t *testing.T) {
 func TestRefreshRestoresSearchableID(t *testing.T) {
 	anchor := engineBin(t)
 	home, notes := t.TempDir(), t.TempDir()
-	os.MkdirAll(filepath.Join(notes, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(notes, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	f := filepath.Join(t.TempDir(), "doc.txt")
 	writeFile(t, f, "x")
 	real, _ := filepath.EvalSymlinks(f)
 	share := filepath.Join(home, ".local", "share", "fileregister")
-	os.MkdirAll(share, 0755)
+	if err := os.MkdirAll(share, 0755); err != nil {
+		t.Fatal(err)
+	}
 	dbJSON, _ := json.Marshal(map[string]string{"800000011": engineSave(t, anchor, real)})
 	writeFile(t, filepath.Join(share, "bookmarks.json"), string(dbJSON))
 	writeFile(t, filepath.Join(notes, "collections", "inbox.jsonl"),

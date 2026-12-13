@@ -41,14 +41,20 @@ func parkedCaseIn(t *testing.T, rel string) (notes, home, blob, dir, parked stri
 	anchor := engineBin(t)
 	home = t.TempDir()
 	notes = t.TempDir()
-	os.MkdirAll(filepath.Join(notes, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(notes, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	dir, _ = filepath.EvalSymlinks(t.TempDir())
-	os.MkdirAll(filepath.Join(dir, "old"), 0755)
+	if err := os.MkdirAll(filepath.Join(dir, "old"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	orig := filepath.Join(dir, "old", "doc.txt")
 	writeFile(t, orig, "original")
 	blob = engineSave(t, anchor, orig)
 	share := filepath.Join(home, ".local", "share", "fileregister")
-	os.MkdirAll(share, 0755)
+	if err := os.MkdirAll(share, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(share, "bookmarks.json"), `{"800000002":"`+blob+`"}`)
 	writeFile(t, filepath.Join(notes, "collections", "inbox.jsonl"),
 		`{"type":"ref","id":"800000002","binder":["Docs"],"filename":"doc.txt"}`+"\n")
@@ -57,7 +63,9 @@ func parkedCaseIn(t *testing.T, rel string) (notes, home, blob, dir, parked stri
 	}
 
 	backup := filepath.Join(dir, rel)
-	os.MkdirAll(backup, 0755)
+	if err := os.MkdirAll(backup, 0755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Rename(filepath.Join(dir, "old"), filepath.Join(backup, "old")); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +79,9 @@ func parkedCaseIn(t *testing.T, rel string) (notes, home, blob, dir, parked stri
 func TestFileInSyncBackupIsReboundToItsSuccessor(t *testing.T) {
 	notes, home, _, dir, parked := parkedCase(t)
 	anchor := engineBin(t)
-	os.MkdirAll(filepath.Join(dir, "new"), 0755)
+	if err := os.MkdirAll(filepath.Join(dir, "new"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	successor := filepath.Join(dir, "new", "doc.txt")
 	writeFile(t, successor, "original")
 	stampSyncID(t, anchor, successor, "800000002")
@@ -130,7 +140,9 @@ func TestFileInSyncBackupWithoutSuccessorStays(t *testing.T) {
 func TestReplacedFileInSyncBackupIsReboundInPlace(t *testing.T) {
 	notes, home, blob, dir, parked := parkedCase(t)
 	anchor := engineBin(t)
-	os.MkdirAll(filepath.Join(dir, "old"), 0755)
+	if err := os.MkdirAll(filepath.Join(dir, "old"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	inPlace := filepath.Join(dir, "old", "doc.txt")
 	writeFile(t, inPlace, "new version")
 	stampSyncID(t, anchor, inPlace, "800000002")
@@ -164,7 +176,9 @@ func TestAuditSumsUpTaggedFilesInTrashAndBackup(t *testing.T) {
 	trashed := filepath.Join(dir, ".Trash", "b.txt")
 	ghost := filepath.Join(dir, "elsewhere", "ghost.txt")
 	for _, f := range []string{backup, trashed, ghost} {
-		os.MkdirAll(filepath.Dir(f), 0755)
+		if err := os.MkdirAll(filepath.Dir(f), 0755); err != nil {
+			t.Fatal(err)
+		}
 		writeFile(t, f, "x")
 	}
 

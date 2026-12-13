@@ -38,13 +38,13 @@ func runGoRename(t *testing.T, env []string, args ...string) (string, string, in
 	code := cmdRename(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -84,7 +84,9 @@ func setupRenameCase(t *testing.T, anchor, id, binder string) (notes, home, file
 
 	blob := engineSave(t, anchor, real)
 	share := filepath.Join(home, ".local", "share", "fileregister")
-	os.MkdirAll(share, 0755)
+	if err := os.MkdirAll(share, 0755); err != nil {
+		t.Fatal(err)
+	}
 	dbJSON, _ := json.Marshal(map[string]string{id: blob})
 	writeFile(t, filepath.Join(share, "bookmarks.json"), string(dbJSON))
 
@@ -136,7 +138,9 @@ func TestRenameArg(t *testing.T) {
 	anchor := engineBin(t)
 	seed := func() string {
 		d := t.TempDir()
-		os.MkdirAll(filepath.Join(d, "collections"), 0755)
+		if err := os.MkdirAll(filepath.Join(d, "collections"), 0755); err != nil {
+			t.Fatal(err)
+		}
 		writeFile(t, filepath.Join(d, "collections", "inbox.jsonl"),
 			`{"type":"ref","id":"1","binder":["Real"],"filename":"a.txt"}`+"\n"+
 				`{"type":"ref","id":"2","binder":["Other"],"filename":"b.txt"}`+"\n")

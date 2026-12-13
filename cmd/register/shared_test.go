@@ -69,27 +69,29 @@ func captureListAll(t *testing.T, notes string) string {
 
 	dir, dirErr := func() (string, error) {
 		prev := os.Getenv("GRUBBER_NOTES")
-		os.Setenv("GRUBBER_NOTES", notes)
+		if err := os.Setenv("GRUBBER_NOTES", notes); err != nil {
+			t.Fatal(err)
+		}
 		defer func() {
 			if prev == "" {
-				os.Unsetenv("GRUBBER_NOTES")
+				_ = os.Unsetenv("GRUBBER_NOTES")
 			} else {
-				os.Setenv("GRUBBER_NOTES", prev)
+				_ = os.Setenv("GRUBBER_NOTES", prev)
 			}
 		}()
 		return notesDir()
 	}()
 
 	if dirErr == nil {
-		listAll(dir)
+		_ = listAll(dir) // the caller compares the output
 	}
 
-	w.Close()
+	_ = w.Close()
 	os.Stdout = old
 
 	var buf bytes.Buffer
-	io.Copy(&buf, r)
-	r.Close()
+	_, _ = io.Copy(&buf, r)
+	_ = r.Close()
 	return buf.String()
 }
 
@@ -115,7 +117,9 @@ func TestListPlainNoSuffix(t *testing.T) {
 // TestListNumericID: numeric JSON ids are stringified to plain decimal strings.
 func TestListNumericID(t *testing.T) {
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dir, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(dir, "collections", "test.jsonl"),
 		`{"type":"ref","id":100000002,"binder":["Test"],"filename":"a.pdf"}`+"\n")
 	assertGolden(t, "list_numeric-id", captureListAll(t, dir))

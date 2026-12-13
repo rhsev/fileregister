@@ -13,7 +13,9 @@ import (
 func writeBackups(t *testing.T, home, text string) {
 	t.Helper()
 	dir := filepath.Join(home, ".config", "fileregister")
-	os.MkdirAll(dir, 0755)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(dir, "backups"), text)
 }
 
@@ -52,7 +54,9 @@ func TestListedBackups(t *testing.T) {
 	}
 
 	// No list, no extra places.
-	os.Remove(filepath.Join(home, ".config", "fileregister", "backups"))
+	if err := os.Remove(filepath.Join(home, ".config", "fileregister", "backups")); err != nil {
+		t.Fatal(err)
+	}
 	if got := trashOrBackup("/Volumes/other/a.md"); got != "" {
 		t.Errorf("without a list: %q", got)
 	}
@@ -65,7 +69,9 @@ func TestFileInListedBackupIsReboundToItsSuccessor(t *testing.T) {
 	notes, home, _, dir, parked := parkedCaseIn(t, "Klon")
 	anchor := engineBin(t)
 	writeBackups(t, home, filepath.Join(dir, "Klon")+"\n")
-	os.MkdirAll(filepath.Join(dir, "new"), 0755)
+	if err := os.MkdirAll(filepath.Join(dir, "new"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	successor := filepath.Join(dir, "new", "doc.txt")
 	writeFile(t, successor, "original")
 	stampSyncID(t, anchor, successor, "800000002")

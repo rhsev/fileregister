@@ -38,12 +38,12 @@ func runIn(t *testing.T, env []string, cmd func([]string) int, args ...string) (
 	os.Stdout, os.Stderr = outW, errW
 	var ob, eb bytes.Buffer
 	done := make(chan bool, 2)
-	go func() { io.Copy(&ob, outR); done <- true }()
-	go func() { io.Copy(&eb, errR); done <- true }()
+	go func() { _, _ = io.Copy(&ob, outR); done <- true }()
+	go func() { _, _ = io.Copy(&eb, errR); done <- true }()
 	code := cmd(args)
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	<-done
 	<-done
 	os.Stdout, os.Stderr = oldOut, oldErr
@@ -53,7 +53,9 @@ func runIn(t *testing.T, env []string, cmd func([]string) int, args ...string) (
 // put writes a file, making its folders.
 func put(t *testing.T, path, content string) {
 	t.Helper()
-	os.MkdirAll(filepath.Dir(path), 0755)
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, path, content)
 }
 
@@ -68,7 +70,9 @@ func engineCall(t *testing.T, anchor string, req map[string]any) map[string]any 
 		t.Fatalf("engine %v: %v", req, err)
 	}
 	var resp map[string]any
-	json.Unmarshal(out, &resp)
+	if err := json.Unmarshal(out, &resp); err != nil {
+		t.Fatal(err)
+	}
 	return resp
 }
 
@@ -104,11 +108,6 @@ func engineTags(t *testing.T, anchor, path string) []string {
 	return out
 }
 
-func fileComment(t *testing.T, anchor, path string) string {
-	t.Helper()
-	return index.AsString(engineCall(t, anchor, map[string]any{"op": "get_meta", "path": path, "key": "comment"})["value"])
-}
-
 // watchComments replaces the comment writer for one test and records what
 // would be written, so no test sends Finder an Apple Event.
 func watchComments(t *testing.T) map[string]string {
@@ -136,8 +135,12 @@ func makeSnapFixture(t *testing.T, anchor string) snapFixture {
 	needGrubber(t)
 	home := t.TempDir()
 	notes := filepath.Join(home, "Notes")
-	os.MkdirAll(filepath.Join(notes, "collections"), 0755)
-	os.MkdirAll(filepath.Join(home, "Ablage", "Steuer"), 0755)
+	if err := os.MkdirAll(filepath.Join(notes, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(home, "Ablage", "Steuer"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	fx := snapFixture{home: home, notes: notes, env: snapEnv(home, notes, anchor), ids: map[string]string{}}
 	writeFile(t, filepath.Join(notes, "a.txt"), "Rechnung A\n")
 	writeFile(t, filepath.Join(notes, "b.txt"), "Beleg B\n")
@@ -233,7 +236,9 @@ func TestSnapshotRecordsBasesAndFacts(t *testing.T) {
 	containerFile(t, snap, "notes/collections/binder_Akte.md")
 
 	var head map[string]any
-	json.Unmarshal([]byte(containerFile(t, snap, "snapshot.json")), &head)
+	if err := json.Unmarshal([]byte(containerFile(t, snap, "snapshot.json")), &head); err != nil {
+		t.Fatal(err)
+	}
 	bases, _ := head["bases"].(map[string]any)
 	if bases["home"] == nil || bases["notes"] == nil || head["system"] != runtime.GOOS || head["files"] != true {
 		t.Errorf("snapshot.json head: %v", head)
@@ -255,7 +260,9 @@ func TestSnapshotRestoreIntoAnotherRoot(t *testing.T) {
 
 	home := t.TempDir()
 	notes := filepath.Join(home, "Notes")
-	os.MkdirAll(notes, 0755)
+	if err := os.MkdirAll(notes, 0755); err != nil {
+		t.Fatal(err)
+	}
 	into := filepath.Join(t.TempDir(), "elsewhere")
 	env := snapEnv(home, notes, anchor)
 	so, se, code := runIn(t, env, cmdRestore, snap, "--into", into)
@@ -427,9 +434,16 @@ func TestRestoreGoesOnAfterAnEarlierRun(t *testing.T) {
 	}
 
 	// An index that changed since is not the snapshot's any more.
-	f, _ := os.OpenFile(filepath.Join(notes, "collections", "inbox.jsonl"), os.O_APPEND|os.O_WRONLY, 0644)
-	f.WriteString(`{"type":"ref","id":"1","binder":[],"url":"https://example.org"}` + "\n")
-	f.Close()
+	f, err := os.OpenFile(filepath.Join(notes, "collections", "inbox.jsonl"), os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(`{"type":"ref","id":"1","binder":[],"url":"https://example.org"}` + "\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if _, se, code := runIn(t, env, cmdRestore, snap); code != 1 || !strings.Contains(se, "differ from the snapshot") {
 		t.Errorf("changed index: exit %d, %s", code, se)
 	}
@@ -442,7 +456,9 @@ func TestRestoreDryRunWritesNothing(t *testing.T) {
 
 	home := t.TempDir()
 	notes := filepath.Join(home, "Notes")
-	os.MkdirAll(notes, 0755)
+	if err := os.MkdirAll(notes, 0755); err != nil {
+		t.Fatal(err)
+	}
 	so, se, code := runIn(t, snapEnv(home, notes, anchor), cmdRestore, snap, "--dry-run")
 	if code != 0 || !strings.Contains(so, "Would restore") || !strings.Contains(so, "created          : 4") {
 		t.Errorf("dry run exit %d\n%s\n%s", code, so, se)
@@ -459,7 +475,9 @@ func TestRestoreDryRunWritesNothing(t *testing.T) {
 func TestSnapshotNamesAFileItCannotReach(t *testing.T) {
 	anchor := engineBin(t)
 	fx := makeSnapFixture(t, anchor)
-	os.Remove(filepath.Join(fx.home, "Ablage", "lose.txt"))
+	if err := os.Remove(filepath.Join(fx.home, "Ablage", "lose.txt")); err != nil {
+		t.Fatal(err)
+	}
 
 	out := filepath.Join(t.TempDir(), "snap.tar.gz")
 	so, _, code := runIn(t, fx.env, cmdSnapshot, "--out", out)
@@ -488,7 +506,9 @@ func TestUnmarshalPlacesBasesAndTakesOver(t *testing.T) {
 	// Without --into or --map only the notes folder is written.
 	home := t.TempDir()
 	notes := filepath.Join(home, "Notes")
-	os.MkdirAll(notes, 0755)
+	if err := os.MkdirAll(notes, 0755); err != nil {
+		t.Fatal(err)
+	}
 	so, _, code := runIn(t, snapEnv(home, notes, anchor), cmdUnmarshal, container)
 	if code != 1 || !strings.Contains(so, "vertrag.pdf — outside the notes folder; use --into") {
 		t.Errorf("unmarshal without --into: exit %d\n%s", code, so)
@@ -501,7 +521,9 @@ func TestUnmarshalPlacesBasesAndTakesOver(t *testing.T) {
 	// with the same content is taken over.
 	home2 := t.TempDir()
 	notes2 := filepath.Join(home2, "Notes")
-	os.MkdirAll(notes2, 0755)
+	if err := os.MkdirAll(notes2, 0755); err != nil {
+		t.Fatal(err)
+	}
 	into := filepath.Join(t.TempDir(), "neu")
 	vertrag := filepath.Join(into, "Ablage", "Steuer", "vertrag.pdf")
 	put(t, vertrag, "Vertrag\n")
@@ -580,7 +602,9 @@ func TestClassifyBases(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	notes := filepath.Join(home, "Notes")
-	os.MkdirAll(notes, 0755)
+	if err := os.MkdirAll(notes, 0755); err != nil {
+		t.Fatal(err)
+	}
 	c := newBaseClassifier(notes)
 	real := realOrSelf(home)
 	for p, want := range map[string][2]string{

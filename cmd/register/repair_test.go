@@ -24,13 +24,13 @@ func runGoRepair(t *testing.T, env []string, args ...string) (string, string, in
 	code := cmdRepair(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -45,17 +45,23 @@ func TestRepair(t *testing.T) {
 
 	// empty index.
 	eN := t.TempDir()
-	os.MkdirAll(filepath.Join(eN, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(eN, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	eOut, eErr, eCode := runGoRepair(t, renameEnvHome(t, eN, t.TempDir(), anchor))
 	assertGolden(t, "repair_empty", cliResult(eOut, eErr, eCode))
 
 	// not-found: broken bookmark, file unlocatable → unresolved list (normalize notes).
 	fN := t.TempDir()
-	os.MkdirAll(filepath.Join(fN, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(fN, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(fN, "collections", "inbox.jsonl"),
 		`{"type":"ref","id":"999999999","binder":["RepairBnd"],"filename":"zzz_repair_unlikely_9f3a.txt"}`+"\n")
 	fH := t.TempDir()
-	os.MkdirAll(filepath.Join(fH, ".local", "share", "fileregister"), 0755)
+	if err := os.MkdirAll(filepath.Join(fH, ".local", "share", "fileregister"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(fH, ".local", "share", "fileregister", "bookmarks.json"),
 		`{"999999999":"`+deadBlob(t, anchor, t.TempDir())+`"}`)
 	fOut, fErr, fCode := runGoRepair(t, renameEnvHome(t, fN, fH, anchor))

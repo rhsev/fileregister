@@ -40,13 +40,13 @@ func runGoUnmarshal(t *testing.T, env []string, args ...string) (string, string,
 	code := cmdUnmarshal(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -71,7 +71,9 @@ func TestUnmarshal(t *testing.T) {
 	container := goMarshalToContainer(t, anchor)
 
 	dest := t.TempDir()
-	os.MkdirAll(filepath.Join(dest, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dest, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	gOut, gErr, gCode := runGoUnmarshal(t, unmarshalEnv(t, dest, anchor), container)
 
 	repl := map[string]string{dest: "<NOTES>"}
@@ -89,7 +91,9 @@ func TestUnmarshalRoundTrip(t *testing.T) {
 	container := goMarshalToContainer(t, anchor)
 
 	dest := t.TempDir()
-	os.MkdirAll(filepath.Join(dest, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dest, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	_, _, code := runGoUnmarshal(t, unmarshalEnv(t, dest, anchor), container)
 	if code != 0 {
 		t.Fatalf("unmarshal failed: %d", code)
@@ -144,7 +148,9 @@ func TestUnmarshalFileRef(t *testing.T) {
 	container := buildFileRefContainer(t)
 
 	dest := t.TempDir()
-	os.MkdirAll(filepath.Join(dest, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dest, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	gOut, gErr, gCode := runGoUnmarshal(t, unmarshalEnv(t, dest, anchor), container)
 
 	repl := map[string]string{dest: "<NOTES>"}
@@ -169,8 +175,12 @@ func TestUnmarshalNoteWaitsForItsRecords(t *testing.T) {
 	anchor := engineBin(t)
 	tmp := t.TempDir()
 	root := filepath.Join(tmp, "Pack")
-	os.MkdirAll(filepath.Join(root, "files"), 0755)
-	os.MkdirAll(filepath.Join(root, "notes"), 0755)
+	if err := os.MkdirAll(filepath.Join(root, "files"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "notes"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(root, "files", "doc.txt"), "hello")
 	writeFile(t, filepath.Join(root, "notes", "binder_Docs.md"),
 		"### doc.txt\n```yaml\ntype: ref\nid: '900000002'\nbinder: Docs\n```\n")
@@ -184,7 +194,9 @@ func TestUnmarshalNoteWaitsForItsRecords(t *testing.T) {
 
 	base := t.TempDir()
 	dest := filepath.Join(base, "notes")
-	os.MkdirAll(filepath.Join(dest, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dest, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	env := unmarshalEnv(t, dest, anchor)
 	note := filepath.Join(dest, "collections", "binder_Docs.md")
 

@@ -24,8 +24,8 @@ func runGoAnnotate(t *testing.T, env []string, stdin string, args ...string) (st
 		inR, inW, _ := os.Pipe()
 		os.Stdin = inR
 		go func() {
-			inW.WriteString(stdin)
-			inW.Close()
+			_, _ = inW.WriteString(stdin)
+			_ = inW.Close()
 		}()
 	}
 
@@ -37,14 +37,14 @@ func runGoAnnotate(t *testing.T, env []string, stdin string, args ...string) (st
 	code := cmdAnnotate(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 	os.Stdin = oldIn
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 

@@ -76,7 +76,9 @@ func TestNoteKeepsItsLineEndingsAndBOM(t *testing.T) {
 	if !style.crlf || content != "one\ntwo\n" {
 		t.Fatalf("CRLF note: %+v %q", style, content)
 	}
-	writeNote(note, content, style)
+	if err := writeNote(note, content, style); err != nil {
+		t.Fatal(err)
+	}
 	if got := mustRead(t, note); got != "one\r\ntwo\r\n" {
 		t.Errorf("CRLF note: got %q", got)
 	}
@@ -122,7 +124,9 @@ func TestCleanupAndReindexOnDecomposedBinderAndHandle(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	indexFile := filepath.Join(col, "inbox.jsonl")
 	writeFile(t, indexFile,
 		`{"type":"ref","id":"1","binder":["Bücher"],"filename":"a.pdf"}`+"\n"+
@@ -152,8 +156,12 @@ func TestListBinderInboxAndCurated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.WriteString(`{"type":"ref","id":"9","binder":["Docs"],"filename":"plain.pdf"}` + "\n")
-	f.Close()
+	if _, err := f.WriteString(`{"type":"ref","id":"9","binder":["Docs"],"filename":"plain.pdf"}` + "\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
 	env := listEnv(t, notes, engineBin(t))
 
 	inbox, _, _ := runGoList(t, env, "Docs", "--inbox", "--json")
@@ -191,7 +199,9 @@ func TestPruneKeepsTheDeadEntryOfAMember(t *testing.T) {
 	restore()
 
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "inbox.jsonl"),
 		`{"type":"ref","id":"`+id+`","binder":["Docs"],"filename":"gone.pdf"}`+"\n")
 
@@ -217,7 +227,9 @@ func TestReadersSeeTheBlockAfterAnEmptyOne(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "binder_Docs.md"),
 		"### empty\n```yaml\n```\n\n### doc\n```yaml\n"+refBlock+"```\n")
 	restore := setEnv(t, annotateEnv(t, notes))

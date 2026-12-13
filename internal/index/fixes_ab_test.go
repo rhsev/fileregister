@@ -52,7 +52,9 @@ func TestIsKeptTagComparesLabels(t *testing.T) {
 // naming another backend must not put that name into the record.
 func TestWriteDoesNotBackfillXattr(t *testing.T) {
 	target := filepath.Join(t.TempDir(), "collections", "inbox.jsonl")
-	os.MkdirAll(filepath.Dir(target), 0755)
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(target, []byte(`{"type":"ref","id":"5","binder":["A"],"filename":"f.pdf"}`+"\n"), 0644); err != nil {
 		t.Fatal(err)
 	}

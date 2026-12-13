@@ -43,8 +43,12 @@ func TestBatchResolvePassesStale(t *testing.T) {
 	}
 	t.Setenv("FILEANCHOR", fake)
 	t.Setenv("HOME", t.TempDir())
-	os.MkdirAll(filepath.Dir(bookmarkFile()), 0755)
-	os.WriteFile(bookmarkFile(), []byte(`{"111111111":"Ym9vaw=="}`), 0644)
+	if err := os.MkdirAll(filepath.Dir(bookmarkFile()), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bookmarkFile(), []byte(`{"111111111":"Ym9vaw=="}`), 0644); err != nil {
+		t.Fatal(err)
+	}
 	ResetEngine()
 	defer ResetEngine()
 

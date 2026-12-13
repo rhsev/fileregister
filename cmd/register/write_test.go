@@ -46,7 +46,7 @@ func runGoWrite(t *testing.T, env []string, input string) (string, string, int) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	restore := setEnv(t, env)
 	defer restore()
@@ -60,19 +60,21 @@ func runGoWrite(t *testing.T, env []string, input string) (string, string, int) 
 	code := cmdWrite(nil)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdin, os.Stdout, os.Stderr = oldIn, oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
 func TestWrite(t *testing.T) {
 	n := t.TempDir()
-	os.MkdirAll(filepath.Join(n, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(n, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	gOut, gErr, gCode := runGoWrite(t, writeEnv(t, n), buildWriteInput(n))
 
 	repl := map[string]string{n: "<N>"}
@@ -88,7 +90,9 @@ func TestWrite(t *testing.T) {
 func TestWriteIgnoresTags(t *testing.T) {
 	n := t.TempDir()
 	col := filepath.Join(n, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	jsonl := filepath.Join(col, "inbox.jsonl")
 	md := filepath.Join(col, "binder_Docs.md")
 	input := `{"_note_file":"` + jsonl + `","type":"ref","id":"5","binder":"Docs","filename":"d.pdf","tags":["draft","v2"]}` + "\n" +

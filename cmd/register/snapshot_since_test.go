@@ -32,7 +32,7 @@ func TestSnapshotSinceReadsOnlyChangedFiles(t *testing.T) {
 	if err := os.Chmod(a, 0); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.Chmod(a, 0644) })
+	t.Cleanup(func() { _ = os.Chmod(a, 0644) })
 
 	out := filepath.Join(t.TempDir(), "second.tar.gz")
 	so, se, code := runIn(t, fx.env, cmdSnapshot, "--no-files", "--since", first, "--out", out)

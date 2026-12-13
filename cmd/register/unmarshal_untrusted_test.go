@@ -17,7 +17,9 @@ func buildContainer(t *testing.T, name string, files map[string]string) string {
 	staging := t.TempDir()
 	for rel, content := range files {
 		p := filepath.Join(staging, "ship", rel)
-		os.MkdirAll(filepath.Dir(p), 0755)
+		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
+			t.Fatal(err)
+		}
 		if target, ok := strings.CutPrefix(content, "->"); ok {
 			if err := os.Symlink(target, p); err != nil {
 				t.Fatal(err)

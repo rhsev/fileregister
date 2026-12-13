@@ -34,7 +34,9 @@ func assertGolden(t *testing.T, name, got string) {
 		}
 		if runtime.GOOS != "darwin" {
 			if shared, err := os.ReadFile(path); err == nil && string(shared) == got {
-				os.Remove(linux)
+				if err := os.Remove(linux); err != nil {
+					t.Fatal(err)
+				}
 				return
 			}
 			path = linux

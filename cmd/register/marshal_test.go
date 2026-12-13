@@ -66,13 +66,13 @@ func runGoMarshal(t *testing.T, env []string, args ...string) (string, string, i
 	code := cmdMarshal(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -117,7 +117,7 @@ func manifestMultiset(t *testing.T, path string) []string {
 func treeContents(t *testing.T, containerRoot string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
-	filepath.WalkDir(containerRoot, func(p string, d os.DirEntry, err error) error {
+	werr := filepath.WalkDir(containerRoot, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
 		}
@@ -132,6 +132,9 @@ func treeContents(t *testing.T, containerRoot string) map[string]string {
 		out[rel] = string(data)
 		return nil
 	})
+	if werr != nil {
+		t.Fatal(werr)
+	}
 	return out
 }
 

@@ -13,27 +13,11 @@ func captureStderr(fn func()) string {
 	r, w, _ := os.Pipe()
 	os.Stderr = w
 	fn()
-	w.Close()
+	_ = w.Close()
 	os.Stderr = old
 	var buf bytes.Buffer
-	buf.ReadFrom(r)
+	_, _ = buf.ReadFrom(r)
 	return buf.String()
-}
-
-func withEnv(t *testing.T, key, val string, fn func()) {
-	t.Helper()
-	prev, hadPrev := os.LookupEnv(key)
-	if val == "" {
-		os.Unsetenv(key)
-	} else {
-		os.Setenv(key, val)
-	}
-	fn()
-	if hadPrev {
-		os.Setenv(key, prev)
-	} else {
-		os.Unsetenv(key)
-	}
 }
 
 // makeGrubberConfig writes a minimal grubber config.yaml for testing.
@@ -41,22 +25,29 @@ func makeGrubberConfig(t *testing.T, content string) string {
 	t.Helper()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
-	os.WriteFile(path, []byte(content), 0644)
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
 	return path
 }
 
 func TestGrubberSetMissingConfig(t *testing.T) {
-	os.Unsetenv("GRUBBER_NOTES")
-	os.Setenv("GRUBBER_SET", "mySet")
-	os.Setenv("GRUBBER_CONFIG", "/nonexistent/path/config.yaml")
+	if err := os.Unsetenv("GRUBBER_NOTES"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("GRUBBER_SET", "mySet"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("GRUBBER_CONFIG", "/nonexistent/path/config.yaml"); err != nil {
+		t.Fatal(err)
+	}
 	defer func() {
-		os.Unsetenv("GRUBBER_SET")
-		os.Unsetenv("GRUBBER_CONFIG")
+		_ = os.Unsetenv("GRUBBER_SET")
+		_ = os.Unsetenv("GRUBBER_CONFIG")
 	}()
 
 	var gotErr string
-	var stderr string
-	stderr = captureStderr(func() {
+	stderr := captureStderr(func() {
 		_, err := notesDir()
 		if err != nil {
 			gotErr = err.Error()
@@ -73,16 +64,23 @@ func TestGrubberSetMissingConfig(t *testing.T) {
 
 func TestGrubberSetUnknown(t *testing.T) {
 	cfgPath := makeGrubberConfig(t, "sets:\n  Alpha:\n    path: /tmp/alpha\n  Beta:\n    path: /tmp/beta\n")
-	os.Setenv("GRUBBER_SET", "alpha") // lowercase — won't match "Alpha"
-	os.Setenv("GRUBBER_CONFIG", cfgPath)
-	os.Unsetenv("GRUBBER_NOTES")
+	// lowercase — won't match "Alpha"
+	if err := os.Setenv("GRUBBER_SET", "alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("GRUBBER_CONFIG", cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Unsetenv("GRUBBER_NOTES"); err != nil {
+		t.Fatal(err)
+	}
 	defer func() {
-		os.Unsetenv("GRUBBER_SET")
-		os.Unsetenv("GRUBBER_CONFIG")
+		_ = os.Unsetenv("GRUBBER_SET")
+		_ = os.Unsetenv("GRUBBER_CONFIG")
 	}()
 
 	stderr := captureStderr(func() {
-		notesDir()
+		_, _ = notesDir() // the test reads what it prints
 	})
 
 	if !strings.Contains(stderr, "Error: GRUBBER_SET='alpha' is not a set in") {
@@ -98,16 +96,22 @@ func TestGrubberSetUnknown(t *testing.T) {
 
 func TestGrubberSetNoPath(t *testing.T) {
 	cfgPath := makeGrubberConfig(t, "sets:\n  mySet:\n    kind: notes\n")
-	os.Setenv("GRUBBER_SET", "mySet")
-	os.Setenv("GRUBBER_CONFIG", cfgPath)
-	os.Unsetenv("GRUBBER_NOTES")
+	if err := os.Setenv("GRUBBER_SET", "mySet"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("GRUBBER_CONFIG", cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Unsetenv("GRUBBER_NOTES"); err != nil {
+		t.Fatal(err)
+	}
 	defer func() {
-		os.Unsetenv("GRUBBER_SET")
-		os.Unsetenv("GRUBBER_CONFIG")
+		_ = os.Unsetenv("GRUBBER_SET")
+		_ = os.Unsetenv("GRUBBER_CONFIG")
 	}()
 
 	stderr := captureStderr(func() {
-		notesDir()
+		_, _ = notesDir() // the test reads what it prints
 	})
 
 	if !strings.Contains(stderr, "Error: GRUBBER_SET='mySet' has no `path:` entry in") {
@@ -117,16 +121,22 @@ func TestGrubberSetNoPath(t *testing.T) {
 
 func TestGrubberSetDirMissing(t *testing.T) {
 	cfgPath := makeGrubberConfig(t, "sets:\n  mySet:\n    path: /nonexistent/notes/dir\n")
-	os.Setenv("GRUBBER_SET", "mySet")
-	os.Setenv("GRUBBER_CONFIG", cfgPath)
-	os.Unsetenv("GRUBBER_NOTES")
+	if err := os.Setenv("GRUBBER_SET", "mySet"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("GRUBBER_CONFIG", cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Unsetenv("GRUBBER_NOTES"); err != nil {
+		t.Fatal(err)
+	}
 	defer func() {
-		os.Unsetenv("GRUBBER_SET")
-		os.Unsetenv("GRUBBER_CONFIG")
+		_ = os.Unsetenv("GRUBBER_SET")
+		_ = os.Unsetenv("GRUBBER_CONFIG")
 	}()
 
 	stderr := captureStderr(func() {
-		notesDir()
+		_, _ = notesDir() // the test reads what it prints
 	})
 
 	if !strings.Contains(stderr, "Error: GRUBBER_SET='mySet' points to a path that doesn't exist:") {
@@ -141,11 +151,15 @@ func TestGrubberSetDirMissing(t *testing.T) {
 }
 
 func TestGrubberNotesNotSet(t *testing.T) {
-	os.Unsetenv("GRUBBER_SET")
-	os.Unsetenv("GRUBBER_NOTES")
+	if err := os.Unsetenv("GRUBBER_SET"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Unsetenv("GRUBBER_NOTES"); err != nil {
+		t.Fatal(err)
+	}
 
 	stderr := captureStderr(func() {
-		notesDir()
+		_, _ = notesDir() // the test reads what it prints
 	})
 
 	if !strings.Contains(stderr, "Error: GRUBBER_NOTES is not set or not a directory (and no GRUBBER_SET given)") {
@@ -156,12 +170,18 @@ func TestGrubberNotesNotSet(t *testing.T) {
 func TestGrubberSetSuccess(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := makeGrubberConfig(t, "sets:\n  work:\n    path: "+dir+"\n")
-	os.Setenv("GRUBBER_SET", "work")
-	os.Setenv("GRUBBER_CONFIG", cfgPath)
-	os.Unsetenv("GRUBBER_NOTES")
+	if err := os.Setenv("GRUBBER_SET", "work"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("GRUBBER_CONFIG", cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Unsetenv("GRUBBER_NOTES"); err != nil {
+		t.Fatal(err)
+	}
 	defer func() {
-		os.Unsetenv("GRUBBER_SET")
-		os.Unsetenv("GRUBBER_CONFIG")
+		_ = os.Unsetenv("GRUBBER_SET")
+		_ = os.Unsetenv("GRUBBER_CONFIG")
 	}()
 
 	got, err := notesDir()

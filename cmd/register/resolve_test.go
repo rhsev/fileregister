@@ -59,13 +59,13 @@ func runGoResolve(t *testing.T, env []string, args ...string) (string, string, i
 	// Shut any spawned engine down before reading: it inherited the swapped
 	// os.Stderr pipe, whose read would otherwise block until that fd closes.
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -76,14 +76,18 @@ func setEnv(t *testing.T, env []string) func() {
 	os.Clearenv()
 	for _, kv := range env {
 		if i := indexByte(kv, '='); i >= 0 {
-			os.Setenv(kv[:i], kv[i+1:])
+			if err := os.Setenv(kv[:i], kv[i+1:]); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	return func() {
 		os.Clearenv()
 		for _, kv := range saved {
 			if i := indexByte(kv, '='); i >= 0 {
-				os.Setenv(kv[:i], kv[i+1:])
+				if err := os.Setenv(kv[:i], kv[i+1:]); err != nil {
+					t.Fatal(err)
+				}
 			}
 		}
 	}

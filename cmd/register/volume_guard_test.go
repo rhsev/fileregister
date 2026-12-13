@@ -133,7 +133,10 @@ func TestAuditLeavesAnAbsentVolumeUnjudged(t *testing.T) {
 	if _, e, code := runGoAdd(t, env, f, "--binder", "Akte"); code != 0 {
 		t.Fatalf("add: %d %s", code, e)
 	}
-	os.RemoveAll(vol) // the volume goes away
+	// the volume goes away
+	if err := os.RemoveAll(vol); err != nil {
+		t.Fatal(err)
+	}
 
 	out, errOut, code := runGoAudit(t, env)
 	if !strings.Contains(out, "ON AN ABSENT VOLUME (1)") || strings.Contains(out, "BROKEN BOOKMARK") || code != 0 {
@@ -183,7 +186,9 @@ func TestRefreshLeavesAnAbsentVolumeUnjudged(t *testing.T) {
 	if _, e, code := runGoAdd(t, env, f, "--binder", "Akte"); code != 0 {
 		t.Fatalf("add: %d %s", code, e)
 	}
-	os.RemoveAll(vol)
+	if err := os.RemoveAll(vol); err != nil {
+		t.Fatal(err)
+	}
 
 	out, errOut, code := runGoRefresh(t, env)
 	if !strings.Contains(out, "On an absent volume (1)") || strings.Contains(out, "Broken") || code != 0 {

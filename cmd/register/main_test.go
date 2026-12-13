@@ -26,7 +26,9 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
-	os.Setenv("HOME", tmp)
+	if err := os.Setenv("HOME", tmp); err != nil {
+		panic(err) // the tests must not run against the real HOME
+	}
 
 	// order, rename and album read notes through grubber. Give the whole run
 	// the copy `make grubber` builds when none is configured or on PATH, the
@@ -35,7 +37,7 @@ func TestMain(m *testing.M) {
 		if _, err := exec.LookPath("grubber"); err != nil {
 			if bin, aerr := filepath.Abs(filepath.Join("..", "..", ".build", "grubber")); aerr == nil {
 				if _, serr := os.Stat(bin); serr == nil {
-					os.Setenv("GRUBBER_BIN", bin)
+					_ = os.Setenv("GRUBBER_BIN", bin) // without it the grubber tests skip
 				}
 			}
 		}
@@ -46,11 +48,11 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS != "darwin" {
 		if _, ok := os.LookupEnv("FILEANCHOR_ROOTS"); !ok {
 			if real, err := filepath.EvalSymlinks(os.TempDir()); err == nil {
-				os.Setenv("FILEANCHOR_ROOTS", real)
+				_ = os.Setenv("FILEANCHOR_ROOTS", real) // without it add refuses and the tests fail
 			}
 		}
 	}
 	code := m.Run()
-	os.RemoveAll(tmp)
+	_ = os.RemoveAll(tmp)
 	os.Exit(code)
 }

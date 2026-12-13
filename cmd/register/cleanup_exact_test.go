@@ -40,7 +40,9 @@ func TestCleanupDoesNotCallABinderlessBlockStale(t *testing.T) {
 	needGrubber(t)
 	dir := t.TempDir()
 	col := filepath.Join(dir, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "inbox.jsonl"), `{"type":"ref","id":"1","binder":["proj"],"filename":"a.pdf"}`+"\n")
 	writeFile(t, filepath.Join(col, "binder_proj.md"),
 		"### a.pdf\n```yaml\ntype: ref\nid: '1'\n```\n\n### a.pdf\n```yaml\ntype: ref\nid: '1'\nbinder: proj\n```\n")

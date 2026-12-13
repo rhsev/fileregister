@@ -27,7 +27,9 @@ func TestParseJSONObjectRefusesTrailingBrackets(t *testing.T) {
 // id of a record.
 func TestWriteLeavesAForeignLineWithTheSameID(t *testing.T) {
 	target := filepath.Join(t.TempDir(), "collections", "inbox.jsonl")
-	os.MkdirAll(filepath.Dir(target), 0755)
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		t.Fatal(err)
+	}
 	foreign := `{"type":"ordering","id":"111","note":"x"}`
 	if err := os.WriteFile(target, []byte(`{"type":"ref","id":"111","binder":["a"],"filename":"f.pdf"}`+"\n"+foreign+"\n"), 0644); err != nil {
 		t.Fatal(err)
@@ -49,7 +51,9 @@ func TestWriteLeavesAForeignLineWithTheSameID(t *testing.T) {
 func TestSetKeptTagsComparesLabels(t *testing.T) {
 	nfc, nfd := norm.NFC.String("Bücher"), norm.NFD.String("Bücher")
 	target := filepath.Join(t.TempDir(), "inbox.jsonl")
-	os.WriteFile(target, []byte(`{"type":"ref","id":"1","binder":["x"],"kept_tags":["`+nfc+`"]}`+"\n"), 0644)
+	if err := os.WriteFile(target, []byte(`{"type":"ref","id":"1","binder":["x"],"kept_tags":["`+nfc+`"]}`+"\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
 
 	if _, err := JSONLSetKeptTags(target, map[string]map[string]bool{"1": {nfd: true}}); err != nil {
 		t.Fatal(err)
@@ -72,9 +76,13 @@ func TestSetKeptTagsComparesLabels(t *testing.T) {
 func TestReadIndexStopsOnABrokenLine(t *testing.T) {
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
-	os.WriteFile(filepath.Join(col, "inbox.jsonl"),
-		[]byte(`{"type":"ref","id":"1","binder":["a"]}`+"\n"+`{"type":"ref","id":"2","binder":["a"`+"\n"), 0644)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(col, "inbox.jsonl"),
+		[]byte(`{"type":"ref","id":"1","binder":["a"]}`+"\n"+`{"type":"ref","id":"2","binder":["a"`+"\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := ReadIndex(notes); err == nil || !strings.Contains(err.Error(), "inbox.jsonl:2") {
 		t.Errorf("a torn line: err = %v, want it named", err)
 	}

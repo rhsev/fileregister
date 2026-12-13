@@ -13,7 +13,9 @@ func TestWriteStopsOnAnUnreadableIndex(t *testing.T) {
 		t.Skip("root reads every file")
 	}
 	target := filepath.Join(t.TempDir(), "collections", "inbox.jsonl")
-	os.MkdirAll(filepath.Dir(target), 0755)
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		t.Fatal(err)
+	}
 	line := `{"type":"ref","id":"1","binder":["A"],"filename":"a.txt"}` + "\n"
 	if err := os.WriteFile(target, []byte(line), 0200); err != nil {
 		t.Fatal(err)
@@ -22,7 +24,9 @@ func TestWriteStopsOnAnUnreadableIndex(t *testing.T) {
 	if err == nil {
 		t.Errorf("writing to an unreadable index reported no error")
 	}
-	os.Chmod(target, 0644)
+	if err := os.Chmod(target, 0644); err != nil {
+		t.Fatal(err)
+	}
 	if data, _ := os.ReadFile(target); string(data) != line {
 		t.Errorf("the index changed:\n%s", data)
 	}

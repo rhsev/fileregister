@@ -90,9 +90,15 @@ func TestAFolderWithFilesIsNoAbsentVolume(t *testing.T) {
 	root := t.TempDir()
 	fakeMounts(t, []string{"/"}, "ralf")
 	detachableRoots = []string{root}
-	os.MkdirAll(filepath.Join(root, "data", "sub"), 0755)
-	os.WriteFile(filepath.Join(root, "data", "sub", "kept.pdf"), []byte("x"), 0644)
-	os.MkdirAll(filepath.Join(root, "stick"), 0755)
+	if err := os.MkdirAll(filepath.Join(root, "data", "sub"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "data", "sub", "kept.pdf"), []byte("x"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "stick"), 0755); err != nil {
+		t.Fatal(err)
+	}
 
 	if got := unmountedVolume(filepath.Join(root, "data", "sub", "gone.pdf")); got != "" {
 		t.Errorf("a folder that holds files reads as the absent volume %q", got)
@@ -271,7 +277,10 @@ func TestAuditLeavesAnAbsentVolumeUnjudged(t *testing.T) {
 	if _, e, code := runGoAdd(t, env, f, "--binder", "Akte"); code != 0 {
 		t.Fatalf("add: %d %s", code, e)
 	}
-	os.RemoveAll(vol) // the disk goes away
+	// the disk goes away
+	if err := os.RemoveAll(vol); err != nil {
+		t.Fatal(err)
+	}
 	mounted = false
 
 	out, errOut, code := runGoAudit(t, env)

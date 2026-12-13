@@ -48,8 +48,12 @@ func TestWriteInPlaceKeepsInodeAndLinks(t *testing.T) {
 // A journal from an unfinished write stops the next one; note and journal stay.
 func TestWriteInPlaceRefusesLeftoverJournal(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "note.md")
-	os.WriteFile(path, []byte("old\n"), 0o644)
-	os.WriteFile(JournalPath(path), []byte("half"), 0o600)
+	if err := os.WriteFile(path, []byte("old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(JournalPath(path), []byte("half"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := WriteInPlace(path, []byte("new\n")); err == nil {
 		t.Fatal("a leftover journal must stop the write")
 	}
@@ -79,7 +83,9 @@ func TestWriteInPlaceCreates(t *testing.T) {
 func TestWriteInPlaceThroughSymlink(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target.md")
-	os.WriteFile(target, []byte("old\n"), 0o644)
+	if err := os.WriteFile(target, []byte("old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	link := filepath.Join(dir, "link.md")
 	if err := os.Symlink(target, link); err != nil {
 		t.Fatal(err)

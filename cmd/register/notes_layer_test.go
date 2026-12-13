@@ -37,7 +37,9 @@ func TestParkedNotesAreNotAnnotations(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(filepath.Join(col, "import", "ship"), 0755)
+	if err := os.MkdirAll(filepath.Join(col, "import", "ship"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	block := "### a.pdf\n```yaml\ntype: ref\nid: '1'\nbinder: trip\n```\n"
 	writeFile(t, filepath.Join(col, "binder_trip.md"), block)
 	writeFile(t, filepath.Join(col, "import", "ship", "binder_trip.md"), block)
@@ -59,7 +61,9 @@ func TestAnnotationsCarryOnlyTheBlock(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "binder_trip.md"),
 		"---\nalbum: Safari\nurl: https://example.com/note\n---\n\n"+
 			"### a.pdf\n```yaml\ntype: ref\nid: '1'\nbinder: trip\ntitle: Own\n```\n\n"+
@@ -98,7 +102,9 @@ func TestReindexDoesNotIndexTheFrontmatter(t *testing.T) {
 	needGrubber(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "inbox.jsonl"), "")
 	writeFile(t, filepath.Join(col, "binder_trip.md"),
 		"---\nurl: https://example.com/this-note\nalbum: Safari\n---\n\n### a.pdf\n```yaml\ntype: ref\nid: '1'\nbinder: trip\nfilename: a.pdf\ntags: [draft]\n```\n")

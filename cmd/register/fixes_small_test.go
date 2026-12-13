@@ -31,7 +31,9 @@ func TestAkaRemoveFindsADecomposedHandleInABlock(t *testing.T) {
 	nfc, nfd := uninorm.NFC.String("käse"), uninorm.NFD.String("käse")
 	dir := t.TempDir()
 	col := filepath.Join(dir, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "inbox.jsonl"),
 		`{"type":"ref","id":"33","binder":["Anno"],"filename":"gamma.pdf","aka":["`+nfc+`"]}`+"\n")
 	note := filepath.Join(col, "binder_Anno.md")
@@ -153,7 +155,9 @@ func TestRenameToTheSameNoteFileIsNoClash(t *testing.T) {
 func TestContentFinderWalksASymlinkedRoot(t *testing.T) {
 	base := t.TempDir()
 	real := filepath.Join(base, "real")
-	os.MkdirAll(filepath.Join(real, "sub"), 0755)
+	if err := os.MkdirAll(filepath.Join(real, "sub"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(real, "sub", "f.txt"), "12345")
 	link := filepath.Join(base, "link")
 	if err := os.Symlink(real, link); err != nil {

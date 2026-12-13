@@ -154,7 +154,9 @@ func TestUnmarshalScatterGuard(t *testing.T) {
 	container := buildScatterContainer(t)
 
 	dest := t.TempDir()
-	os.MkdirAll(filepath.Join(dest, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dest, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	outside := filepath.Join(dest, "out.txt") // origin ../out.txt relative to collections/
 
 	gOut, _, code := runGoUnmarshal(t, unmarshalEnv(t, dest, anchor), container)
@@ -243,7 +245,9 @@ func TestUnmarshalRejectsTraversal(t *testing.T) {
 	writeFile(t, secret, "top secret")
 
 	dest := t.TempDir()
-	os.MkdirAll(filepath.Join(dest, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(dest, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	rel, _ := filepath.Rel(filepath.Join(dest, "collections"), secret)
 
 	// Read-side: file field climbs out of the container to the sentinel. The

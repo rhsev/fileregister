@@ -57,7 +57,9 @@ func TestForgetTakesAMemberWhoseBookmarkPointsAtNothing(t *testing.T) {
 	}
 	id := index.AsString(inboxByFilename(t, notes)["f.txt"]["id"])
 	blob := bookmarkBlobs(t, env)[id]
-	os.Remove(f)
+	if err := os.Remove(f); err != nil {
+		t.Fatal(err)
+	}
 
 	stub := stubResolve(t, anchor, nil, map[string]string{blob: f})
 	so, se, code := runGoForget(t, withEngine(env, stub), id)
@@ -85,10 +87,16 @@ func TestABookmarkWithoutAPathIsNotCalledDead(t *testing.T) {
 	}
 	recs := inboxByFilename(t, notes)
 	blobs := bookmarkBlobs(t, env)
-	os.Remove(a)
-	os.Remove(b)
+	if err := os.Remove(a); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(b); err != nil {
+		t.Fatal(err)
+	}
 	// The records go, the bookmark entries stay: two entries no record needs.
-	os.Remove(filepath.Join(notes, "collections", "inbox.jsonl"))
+	if err := os.Remove(filepath.Join(notes, "collections", "inbox.jsonl")); err != nil {
+		t.Fatal(err)
+	}
 
 	noPath := blobs[index.AsString(recs["a.txt"]["id"])]
 	so, se, code := runGoCleanup(t, withEngine(env, stubResolve(t, anchor, []string{noPath}, nil)), "--prune")
@@ -106,7 +114,9 @@ func TestWriteChecksTheBatchAgainstItself(t *testing.T) {
 	anchor := engineBin(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	a, b := filepath.Join(col, "a.jsonl"), filepath.Join(col, "b.jsonl")
 	env := append(writeEnv(t, notes), "FILEANCHOR="+anchor)
 

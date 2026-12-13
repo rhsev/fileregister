@@ -11,7 +11,9 @@ import (
 func TestUnknownOption(t *testing.T) {
 	anchor := engineBin(t)
 	n := t.TempDir()
-	os.MkdirAll(filepath.Join(n, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(n, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 
 	o, e, c := runGoAdd(t, addEnv(t, n, anchor), "somefile.pdf", "--hind", "pdf", "--binder", "A")
 	assertGolden(t, "unknown_add", cliResult(o, e, c))

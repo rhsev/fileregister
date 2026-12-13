@@ -18,7 +18,9 @@ func fileTags(t *testing.T, anchor, path string) []string {
 		t.Fatalf("tags: %v", err)
 	}
 	var resp struct{ Tags []string }
-	json.Unmarshal(out, &resp)
+	if err := json.Unmarshal(out, &resp); err != nil {
+		t.Fatal(err)
+	}
 	sort.Strings(resp.Tags)
 	return resp.Tags
 }

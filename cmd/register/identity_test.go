@@ -35,7 +35,9 @@ func fileMeta(t *testing.T, anchor, path, key string) []string {
 		Value  *string  `json:"value"`
 		Values []string `json:"values"`
 	}
-	json.Unmarshal(out, &resp)
+	if err := json.Unmarshal(out, &resp); err != nil {
+		t.Fatal(err)
+	}
 	if resp.Value != nil {
 		return []string{*resp.Value}
 	}
@@ -155,8 +157,10 @@ func TestAddStopsOnAnUnreadableIndex(t *testing.T) {
 	notes := seedInbox(t, `{"type":"ref","id":"1","binder":["keep"],"url":"https://example.com/"}`)
 	archive := filepath.Join(notes, "collections", "archive.jsonl")
 	writeFile(t, archive, `{"type":"ref","id":"2","binder":["x"],"filename":"a.txt"}`+"\n")
-	os.Chmod(archive, 0)
-	defer os.Chmod(archive, 0644)
+	if err := os.Chmod(archive, 0); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chmod(archive, 0644) }()
 
 	f := filepath.Join(t.TempDir(), "a.txt")
 	writeFile(t, f, "a")
@@ -177,8 +181,10 @@ func TestReadOnlyFileKeepsOneIdentity(t *testing.T) {
 	env := identityEnv(t, notes, anchor)
 	f := filepath.Join(t.TempDir(), "locked.txt")
 	writeFile(t, f, "l")
-	os.Chmod(f, 0444)
-	defer os.Chmod(f, 0644)
+	if err := os.Chmod(f, 0444); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chmod(f, 0644) }()
 
 	_, errOut, code := runGoAdd(t, env, f, "--binder", "x")
 	if code != 0 {
@@ -206,7 +212,9 @@ func TestCopiedFromNamesTheOriginal(t *testing.T) {
 	if _, e, code := runGoAdd(t, env, orig, "--binder", "x"); code != 0 {
 		t.Fatalf("add: %d %s", code, e)
 	}
-	copyKeepingAttrs(orig, dup).Run()
+	if err := copyKeepingAttrs(orig, dup).Run(); err != nil {
+		t.Fatal(err)
+	}
 
 	restore := setEnv(t, env)
 	defer restore()
@@ -241,7 +249,9 @@ func TestOfTellsFilesApart(t *testing.T) {
 		t.Fatalf("add: %d %s", code, e)
 	}
 	dup := filepath.Join(dir, "Kopie.pdf")
-	copyKeepingAttrs(orig, dup).Run()
+	if err := copyKeepingAttrs(orig, dup).Run(); err != nil {
+		t.Fatal(err)
+	}
 
 	if out, _, code := runOf(t, env, dup); code != 1 || !strings.Contains(out, "A copy of record") {
 		t.Errorf("of on a copy: %d %q", code, out)
@@ -250,7 +260,9 @@ func TestOfTellsFilesApart(t *testing.T) {
 	// Strip the id: the bookmark still finds the file, on macOS also under its
 	// NFD name. On Linux that name is another file (ext4 keeps both forms
 	// apart), so there the file is asked about by the name it has.
-	clearAttrs(orig)
+	if err := clearAttrs(orig); err != nil {
+		t.Fatal(err)
+	}
 	nfd := filepath.Join(dir, "Rechnung-Müller.pdf")
 	if runtime.GOOS != "darwin" {
 		nfd = orig

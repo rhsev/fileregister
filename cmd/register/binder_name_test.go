@@ -48,7 +48,9 @@ func TestRenameChecksOnlyTheNewName(t *testing.T) {
 
 func TestWriteRefusesBinderWithComma(t *testing.T) {
 	n := t.TempDir()
-	os.MkdirAll(filepath.Join(n, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(n, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	md := filepath.Join(n, "collections", "binder_X.md")
 	input := `{"_note_file":"` + md + `","type":"ref","id":"5","binder":"a,b","filename":"d.pdf"}` + "\n"
 
@@ -65,7 +67,9 @@ func TestUnmarshalRefusesBinderWithComma(t *testing.T) {
 	anchor := engineBin(t)
 	staging := t.TempDir()
 	inner := filepath.Join(staging, "ship")
-	os.MkdirAll(inner, 0755)
+	if err := os.MkdirAll(inner, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(inner, "manifest.jsonl"),
 		`{"type":"ref","id":"1","binder":["a,b"],"url":"https://example.com/"}`+"\n")
 	container := filepath.Join(t.TempDir(), "ship.tar.gz")

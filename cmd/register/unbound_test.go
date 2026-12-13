@@ -15,7 +15,9 @@ func deadBlob(t *testing.T, anchor, dir string) string {
 	writeFile(t, f, "x")
 	real, _ := filepath.EvalSymlinks(f)
 	blob := engineSave(t, anchor, real)
-	os.Remove(real)
+	if err := os.Remove(real); err != nil {
+		t.Fatal(err)
+	}
 	return blob
 }
 
@@ -25,7 +27,9 @@ func deadBlob(t *testing.T, anchor, dir string) string {
 func TestUnboundRecordIsNotBroken(t *testing.T) {
 	anchor := engineBin(t)
 	notes, home := t.TempDir(), t.TempDir()
-	os.MkdirAll(filepath.Join(notes, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(notes, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(notes, "collections", "inbox.jsonl"),
 		`{"type":"ref","id":"999999998","binder":[],"filename":"elsewhere.txt"}`+"\n")
 	env := refreshEnv(t, notes, home, anchor)

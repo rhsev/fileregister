@@ -39,13 +39,13 @@ func runGoList(t *testing.T, env []string, args ...string) (string, string, int)
 	code := cmdList(args)
 
 	index.ResetEngine()
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	os.Stdout, os.Stderr = oldOut, oldErr
 
 	var ob, eb bytes.Buffer
-	io.Copy(&ob, outR)
-	io.Copy(&eb, errR)
+	_, _ = io.Copy(&ob, outR)
+	_, _ = io.Copy(&eb, errR)
 	return ob.String(), eb.String(), code
 }
 
@@ -70,7 +70,9 @@ func TestListAll(t *testing.T) {
 
 	// empty index → "No active binders found." with matching label per filter.
 	empty := t.TempDir()
-	os.MkdirAll(filepath.Join(empty, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(empty, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	eenv := listEnv(t, empty, anchor)
 	assertList(t, "empty-all", eenv)
 	assertList(t, "empty-inbox", eenv, "--inbox")

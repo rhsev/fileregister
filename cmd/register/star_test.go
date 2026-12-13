@@ -13,7 +13,9 @@ import (
 func TestStarFollowsTheRecord(t *testing.T) {
 	anchor := engineBin(t)
 	notes := t.TempDir()
-	os.MkdirAll(filepath.Join(notes, "collections"), 0755)
+	if err := os.MkdirAll(filepath.Join(notes, "collections"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	env := forgetEnv(t, notes, anchor)
 	f := filepath.Join(t.TempDir(), "f.txt")
 	writeFile(t, f, "f")

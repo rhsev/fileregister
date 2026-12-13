@@ -13,7 +13,9 @@ func TestWriteKeepsTheIndexContract(t *testing.T) {
 	anchor := engineBin(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, filepath.Join(col, "archive.jsonl"),
 		`{"type":"ref","id":"500","binder":["old"],"aka":["mykey"],"filename":"x.pdf"}`+"\n")
 	inbox := filepath.Join(col, "inbox.jsonl")
@@ -41,7 +43,9 @@ func TestWriteMembershipGoesThroughTheBackend(t *testing.T) {
 	anchor := engineBin(t)
 	notes := t.TempDir()
 	col := filepath.Join(notes, "collections")
-	os.MkdirAll(col, 0755)
+	if err := os.MkdirAll(col, 0755); err != nil {
+		t.Fatal(err)
+	}
 	inbox := filepath.Join(col, "inbox.jsonl")
 	dir := t.TempDir()
 	tagged, bare, noted := filepath.Join(dir, "t.txt"), filepath.Join(dir, "b.txt"), filepath.Join(dir, "n.txt")
