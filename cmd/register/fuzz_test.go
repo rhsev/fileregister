@@ -21,6 +21,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -105,10 +106,15 @@ func outside(content string) string {
 // refBlocks returns the fields of every ref block, in document order, each
 // with the block's own text under "_text".
 func refBlocks(content string) []map[string]any {
+	return blocksOfType(content, "ref")
+}
+
+// blocksOfType does the same for the blocks of one type.
+func blocksOfType(content, typ string) []map[string]any {
 	var out []map[string]any
 	for _, blk := range mdBlocks(content) {
 		if f := blockFields(blk.body); f != nil {
-			if t, _ := f["type"].(string); t == "ref" {
+			if t, _ := f["type"].(string); t == typ {
 				f["_text"] = content[blk.start:blk.end]
 				out = append(out, f)
 			}
@@ -527,6 +533,85 @@ func FuzzNoteRenameBinder(f *testing.F) {
 			}
 		}
 		n2, err := mdRenameBinder(path, oldName, newName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if second := fuzzRead(t, path); n2 != 0 || !bytes.Equal(first, second) {
+			t.Fatalf("a second rename changed %d block(s):\n%q\n%q", n2, first, second)
+		}
+	})
+}
+
+// Renaming the binder of an ordering config: a block that changes reads as
+// the same config under the new name, every other block and the text around
+// them stay, and a second run changes nothing.
+func FuzzNoteRenameOrderingBinder(f *testing.F) {
+	seeds := append(noteSeeds(f),
+		"### · Ord (ordering)\n```yaml\ntype: ordering\nbinder: Akte\nrule: name\n```\n",
+		"```yaml\ntype: ordering\nbinder:0\nrule: name\nbinder: Akte\n```\n",
+		"```yaml\ntype: ordering\nbinder:\n  - Akte\norder:\n  - 1\n  - 2\n```\n```yaml\ntype: ref\nid: 1\nbinder: Akte\n```\n",
+		"  ```yaml\r\n  type: ordering\r\n  binder: Pa\u0308sse\r\n  rule: |\r\n    binder: Akte\r\n  ```\r\n",
+	)
+	for _, s := range seeds {
+		f.Add([]byte(s), "Akte", "Neu")
+		f.Add([]byte(s), "Pässe", "it's: a #b")
+	}
+	dir := f.TempDir()
+	f.Fuzz(func(t *testing.T, data []byte, oldName, newName string) {
+		if !validNewBinder(newName) {
+			return
+		}
+		path := fuzzNote(t, dir, data)
+		before, _, err := readNote(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n, err := mdRenameOrderingBinder(path, oldName, newName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		first := fuzzRead(t, path)
+		if n == 0 && !bytes.Equal(first, data) {
+			t.Fatalf("no change reported, but the note changed:\n%q\n%q", data, first)
+		}
+		after, _, err := readNote(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if outside(before) != outside(after) {
+			t.Fatalf("the text outside the blocks changed:\n%q\n%q", before, after)
+		}
+		if was, is := refBlocks(before), refBlocks(after); !reflect.DeepEqual(was, is) {
+			t.Fatalf("a ref block changed:\n%q\n%q", before, after)
+		}
+		was, is := blocksOfType(before, "ordering"), blocksOfType(after, "ordering")
+		if len(was) != len(is) {
+			t.Fatalf("%d ordering blocks before the rename, %d after:\n%q\n%q", len(was), len(is), before, after)
+		}
+		changed := 0
+		for i := range was {
+			if is[i]["_text"] == was[i]["_text"] {
+				continue
+			}
+			changed++
+			if !index.SameBinder(index.AsString(was[i]["binder"]), oldName) {
+				t.Fatalf("block %d was not in %q and was changed:\n%q\n%q", i, oldName, before, after)
+			}
+			if got := index.AsString(is[i]["binder"]); !index.SameBinder(got, newName) {
+				t.Fatalf("block %d was changed and is in %q, not %q:\n%q\n%q", i, got, newName, before, after)
+			}
+			for _, m := range []map[string]any{was[i], is[i]} {
+				delete(m, "binder")
+				delete(m, "_text")
+			}
+			if !reflect.DeepEqual(was[i], is[i]) {
+				t.Fatalf("block %d changed a field other than its binder:\n%q\n%q", i, before, after)
+			}
+		}
+		if changed != n {
+			t.Fatalf("%d block(s) reported, %d changed:\n%q\n%q", n, changed, before, after)
+		}
+		n2, err := mdRenameOrderingBinder(path, oldName, newName)
 		if err != nil {
 			t.Fatal(err)
 		}

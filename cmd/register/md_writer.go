@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"unicode"
@@ -535,13 +536,44 @@ func mdRenameOrderingBinder(path, oldName, newName string) (int, error) {
 		}
 		lines := strings.Split(body, "\n")
 		ind := blockIndent(lines)
+		touched := false
 		for i, l := range lines {
 			if keyLine(l, "binder", ind) {
 				lines[i] = ind + yamlLine("binder", newName)
+				touched = true
 			}
 		}
+		renamed := strings.Join(lines, "\n")
+		if !touched || renamed == body {
+			return match
+		}
+		// The same check mdRenameBinder makes: a block that is not valid
+		// YAML is read line by line, and the binder it is found by can stand
+		// on a line this surgery does not touch. The result must read as the
+		// same config under the new name, with every other field as it was.
+		var was, check map[string]any
+		werr := yaml.Unmarshal([]byte(body), &was)
+		err := yaml.Unmarshal([]byte(renamed), &check)
+		after := blockFields(renamed)
+		same := werr == nil && err == nil &&
+			index.SameBinder(index.AsString(check["binder"]), newName) &&
+			index.AsString(after["type"]) == blockType
+		if same {
+			delete(was, "binder")
+			delete(check, "binder")
+			same = reflect.DeepEqual(was, check)
+		}
+		if !same {
+			why := "nested binder: key"
+			if werr != nil || err != nil {
+				why = "the block is not valid YAML"
+			}
+			fmt.Fprintf(os.Stderr, "  Warning: ordering config in %s left unrenamed (%s) — edit by hand\n",
+				filepath.Base(path), why)
+			return match
+		}
 		changes++
-		return refence(canonBlock(strings.Join(lines, "\n")), open, closing)
+		return refence(canonBlock(renamed), open, closing)
 	})
 	if changes > 0 {
 		if err := writeNote(path, modified, crlf); err != nil {

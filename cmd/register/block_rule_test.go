@@ -183,3 +183,29 @@ func TestRenameNamesABlockThatIsNotValidYAML(t *testing.T) {
 		t.Errorf("warning: %q", stderr)
 	}
 }
+
+// The ordering config follows the same rule: a block that is not valid YAML
+// stays as it was, and a valid one keeps its other fields.
+func TestRenameOrderingLeavesABlockThatIsNotValidYAML(t *testing.T) {
+	note := filepath.Join(t.TempDir(), "binder_Docs.md")
+	broken := "```yaml\ntype: ordering\nbinder:0\nrule: name\nbinder: Docs\n```\n"
+	writeFile(t, note, broken)
+	var n int
+	var err error
+	stderr := captureStderr(func() { n, err = mdRenameOrderingBinder(note, "Docs", "Papers") })
+	if err != nil || n != 0 || mustRead(t, note) != broken {
+		t.Errorf("rename changed %d block(s), err %v", n, err)
+	}
+	if !strings.Contains(stderr, "left unrenamed (the block is not valid YAML)") {
+		t.Errorf("warning: %q", stderr)
+	}
+
+	good := "```yaml\ntype: ordering\nbinder: Docs\nrule: name\n```\n"
+	writeFile(t, note, good)
+	if n, err := mdRenameOrderingBinder(note, "Docs", "Papers"); err != nil || n != 1 {
+		t.Fatalf("rename changed %d block(s), err %v", n, err)
+	}
+	if got, want := mustRead(t, note), strings.Replace(good, "Docs", "Papers", 1); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
