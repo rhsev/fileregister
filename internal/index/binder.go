@@ -14,8 +14,13 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-// MaxBinderBytes is fileanchor's label limit, measured NFC as it is stored.
-const MaxBinderBytes = 255
+// MaxBinderBytes is how long a new binder name may be, measured NFC as it is
+// stored. fileanchor's label limit is 255 bytes. The binder's note,
+// collections/binder_<name>.md, has ten bytes more than the name, and a file
+// name holds 255 bytes on Linux (on APFS 255 characters), so the name stops
+// ten bytes earlier: a binder that could be tagged but whose note could not
+// be created failed at promote, album and order.
+const MaxBinderBytes = 255 - len("binder_") - len(".md")
 
 // SameBinder reports whether two binder names name the same binder: equal
 // once both are NFC, case kept. A name typed by hand or pasted from the Finder

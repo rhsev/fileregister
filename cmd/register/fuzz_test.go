@@ -349,6 +349,9 @@ func FuzzBinderNoteName(f *testing.F) {
 		if strings.IndexFunc(base, func(r rune) bool { return r < 0x20 || r == 0x7f || r == '/' || r == '\\' }) >= 0 {
 			t.Fatalf("the note of binder %q is called %q", binder, base)
 		}
+		if validNewBinder(binder) && len(base) > 255 {
+			t.Fatalf("binder %q is accepted, and its note name has %d bytes", binder, len(base))
+		}
 	})
 }
 

@@ -73,7 +73,7 @@ Fields:
 |---|---|---|
 | `type` | yes | Always `ref` for file-reference records |
 | `id` | yes | Record identifier (random 9-digit). The file's **permanent identity**, assigned once; it travels with the file and never changes (repair re-binds the bookmark under the same id). |
-| `binder` | optional | **Set (JSON array)** of binder names this file belongs to. An empty or absent set leaves the record [in no binder](#records-in-no-binder), tracked by identity alone. Add/remove are set operations on this one field. A new binder name may hold no comma, no control character and no leading or trailing whitespace, and is at most 255 bytes (see [Binder names](#binder-names)). |
+| `binder` | optional | **Set (JSON array)** of binder names this file belongs to. An empty or absent set leaves the record [in no binder](#records-in-no-binder), tracked by identity alone. Add/remove are set operations on this one field. A new binder name may hold no comma, no control character and no leading or trailing whitespace, and is at most 245 bytes (see [Binder names](#binder-names)). |
 | `filename` | recommended | Basename of the referenced file at add-time (e.g. `brief.pdf`). Plain-text anchor that survives bookmark breakage and xattr loss. Set by `register add`; not maintained when the underlying file is later renamed. |
 | `kind` | optional | Coarse classification used for display and filtering (e.g. `pdf`, `image`, `mail`, `video`). Auto-detected from the file's extension on `register add` (jpg/png/heic/… → `image`, mp4/mov/… → `video`, eml/mbox/… → `mail`, md/markdown → `md`, typ → `typst`; unknown extensions fall back to the extension itself, no-extension to `file`). `--kind` overrides the auto-detect. For URL records, derived from the scheme (`https` → `web`, `x-devonthink-item` → `devonthink`, `message` → `mail`; unknown schemes fall back to the scheme itself). |
 | `url` | optional | Locator alternative to the bookmark: the record references a URL (e.g. `x-devonthink-item://…`) instead of a file. Mutually exclusive with the bookmark; see [URL records](#url-records). |
@@ -162,7 +162,9 @@ A binder ends up on files as a Finder tag or a `kMDItemProjects` entry, so its
 name follows fileanchor's label rule, which holds for every platform's engine
 (fileanchor's PLATFORMS.md): **no comma** (Linux keeps tags as a
 comma-separated list), no control characters, no leading or trailing
-whitespace, at most 255 bytes. A binder may also not be named `★` or `☆`
+whitespace. A new name is at most 245 bytes, ten below the engine's limit,
+so that its note `collections/binder_<name>.md` fits a file name of 255 bytes.
+A binder may also not be named `★` or `☆`
 alone, because those are the status stars, and removing such a binder would
 strip the star from files still in the register. Spaces, colons (`2024:berlin`) and
 any other Unicode are fine.

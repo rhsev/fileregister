@@ -14,14 +14,14 @@ func TestBinderNameProblem(t *testing.T) {
 		"☆":                            "is the status mark ☆",
 		"★ Favoriten":                  "",
 		"☆ Ablage":                     "",
-		strings.Repeat("b", 255):       "",
+		strings.Repeat("b", 245):       "",
 		"Müller, Hans":                 "contains a comma",
 		"a\nb":                         "contains a control character",
 		" Steuer":                      "has leading or trailing whitespace",
 		"Steuer ":                      "has leading or trailing whitespace",
-		strings.Repeat("b", 256):       "is longer than 255 bytes",
-		strings.Repeat("ü", 127) + "x": "",
-		strings.Repeat("ü", 128):       "is longer than 255 bytes",
+		strings.Repeat("b", 246):       "is longer than 245 bytes",
+		strings.Repeat("ü", 122) + "x": "",
+		strings.Repeat("ü", 123):       "is longer than 245 bytes",
 	}
 	for name, want := range cases {
 		if got := BinderNameProblem(name); got != want {
