@@ -115,7 +115,10 @@ func cmdPromote(args []string) int {
 		// $EDITOR may carry arguments ("code -w") — split before LookPath.
 		if argv := strings.Fields(editor); len(argv) > 0 {
 			if p, lerr := exec.LookPath(argv[0]); lerr == nil {
-				_ = syscall.Exec(p, append(argv, tgt), os.Environ()) // returns only when it failed; the note is written either way
+				// Exec puts the editor in this process's place and comes
+				// back only when it could not.
+				xerr := syscall.Exec(p, append(argv, tgt), os.Environ())
+				fmt.Fprintf(os.Stderr, "Warning: editor '%s' did not start (%v) — note written, not opened\n", argv[0], xerr)
 			} else {
 				fmt.Fprintf(os.Stderr, "Warning: editor '%s' not found — note written, not opened\n", argv[0])
 			}
