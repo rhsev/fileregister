@@ -28,6 +28,11 @@ GRUBBER_SHA256_macos_arm64 ?= a2d5f055503f045418b9da4af9d630b61baeaf328e4f6e0c7b
 GRUBBER_SHA256_linux_amd64 ?= 2f8cc010fd35d26392d1cb6e98924c535ac993a3a767f091374360f3acb72aa5
 GRUBBER_SHA256_linux_arm64 ?= 1f06e3ac8bb2cb1fee2bdfcd5feba4e039e0bbb58e22d6c17ff754ecfaeeb0f1
 
+# The licence text each tag carries. The release scripts put a copy into the
+# bundle and stop when the download is another text.
+FILEANCHOR_LICENSE_SHA256 ?= f1a4e45cd50ab42096f683026654fc75420fefe1f04dd6c196d4f19a516c045d
+GRUBBER_LICENSE_SHA256 ?= 256c0db882aac967f5131cc8a6d1708ba8ffb3fc6a64181dd771817ca5397b0f
+
 # Stamp the version from the tag rather than trusting a literal in main.go,
 # which shipped 1.4.0 as 1.3.0. A dirty or untagged tree says so in --version.
 VERSION := $(shell git describe --tags --dirty --always 2>/dev/null | sed 's/^v//')

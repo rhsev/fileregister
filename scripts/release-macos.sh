@@ -71,8 +71,8 @@ chmod 755 "$STAGE/libexec/grubber"
 mkdir -p "$STAGE/licenses"
 cp LICENSE "$STAGE/licenses/fileregister.txt"
 cp "$SRC/LICENSE" "$STAGE/licenses/fileanchor.txt"
-curl -fsSL -o "$STAGE/licenses/grubber.txt" \
-	"https://raw.githubusercontent.com/rhsev/grubber/$GRUBBER_VERSION/LICENSE"
+fetch_checked "https://raw.githubusercontent.com/rhsev/grubber/$GRUBBER_VERSION/LICENSE" \
+	"$STAGE/licenses/grubber.txt" "$(pin GRUBBER_LICENSE_SHA256)"
 
 # Ask each binary in the bundle for its version before packing it: a bundle
 # whose parts do not say what was pinned is not shipped.

@@ -56,8 +56,8 @@ for ARCH in amd64 arm64; do
 	else
 		fetch_checked "https://github.com/rhsev/fileanchor/releases/download/$FILEANCHOR_VERSION/fileanchor-linux-$ARCH" \
 			"$STAGE/libexec/fileanchor" "$(pin "FILEANCHOR_SHA256_linux_$ARCH")"
-		curl -fsSL -o "$STAGE/licenses/fileanchor.txt" \
-			"https://raw.githubusercontent.com/rhsev/fileanchor/$FILEANCHOR_VERSION/LICENSE"
+		fetch_checked "https://raw.githubusercontent.com/rhsev/fileanchor/$FILEANCHOR_VERSION/LICENSE" \
+			"$STAGE/licenses/fileanchor.txt" "$(pin FILEANCHOR_LICENSE_SHA256)"
 	fi
 	chmod 755 "$STAGE/libexec/fileanchor"
 
@@ -65,8 +65,8 @@ for ARCH in amd64 arm64; do
 	fetch_checked "https://github.com/rhsev/grubber/releases/download/$GRUBBER_VERSION/grubber-linux-$ARCH" \
 		"$STAGE/libexec/grubber" "$(pin "GRUBBER_SHA256_linux_$ARCH")"
 	chmod 755 "$STAGE/libexec/grubber"
-	curl -fsSL -o "$STAGE/licenses/grubber.txt" \
-		"https://raw.githubusercontent.com/rhsev/grubber/$GRUBBER_VERSION/LICENSE"
+	fetch_checked "https://raw.githubusercontent.com/rhsev/grubber/$GRUBBER_VERSION/LICENSE" \
+		"$STAGE/licenses/grubber.txt" "$(pin GRUBBER_LICENSE_SHA256)"
 	cp LICENSE "$STAGE/licenses/fileregister.txt"
 
 	echo "==> versions"
