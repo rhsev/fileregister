@@ -1,6 +1,6 @@
 module github.com/rhsev/fileregister/v2
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/rhsev/grubber v0.22.1
