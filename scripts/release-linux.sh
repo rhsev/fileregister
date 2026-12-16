@@ -12,14 +12,20 @@
 # asking it; the Makefile and the fileanchor and grubber releases stamp the
 # version there.
 #
-# Env: FILEANCHOR_VERSION (tag, default 1.6.0); FILEANCHOR_LOCAL (a fileanchor
-# checkout after `make linux`, used instead of the release assets, for a trial
-# run before the tag exists; then FILEANCHOR_VERSION is what that build says).
+# The engine and grubber are the release binaries the Makefile pins, and each
+# is checked against its SHA-256 there.
+#
+# Env: FILEANCHOR_LOCAL (a fileanchor checkout after `make linux`, used instead
+# of the release assets, for a trial run before the tag exists; then
+# FILEANCHOR_VERSION is what that build says). Another FILEANCHOR_VERSION or
+# GRUBBER_VERSION needs its sums, FILEANCHOR_SHA256_linux_<arch> and
+# GRUBBER_SHA256_linux_<arch>.
 set -eu
 cd "$(dirname "$0")/.."
 
-FILEANCHOR_VERSION="${FILEANCHOR_VERSION:-1.6.0}"
-GRUBBER_VERSION="${GRUBBER_VERSION:-v0.21.0}"
+. scripts/pins.sh
+FILEANCHOR_VERSION="$(pin FILEANCHOR_VERSION)"
+GRUBBER_VERSION="$(pin GRUBBER_VERSION)"
 OUT="$(pwd)/.build/dist"
 VERSION="$(git describe --tags --dirty --always | sed 's/^v//')"
 [ -n "$VERSION" ] || { echo "release-linux.sh: no version from git describe — run it in a checkout" >&2; exit 1; }
@@ -48,16 +54,16 @@ for ARCH in amd64 arm64; do
 		cp "$FILEANCHOR_LOCAL/fileanchor-linux-$ARCH" "$STAGE/libexec/fileanchor"
 		cp "$FILEANCHOR_LOCAL/LICENSE" "$STAGE/licenses/fileanchor.txt"
 	else
-		curl -fsSL -o "$STAGE/libexec/fileanchor" \
-			"https://github.com/rhsev/fileanchor/releases/download/$FILEANCHOR_VERSION/fileanchor-linux-$ARCH"
+		fetch_checked "https://github.com/rhsev/fileanchor/releases/download/$FILEANCHOR_VERSION/fileanchor-linux-$ARCH" \
+			"$STAGE/libexec/fileanchor" "$(pin "FILEANCHOR_SHA256_linux_$ARCH")"
 		curl -fsSL -o "$STAGE/licenses/fileanchor.txt" \
 			"https://raw.githubusercontent.com/rhsev/fileanchor/$FILEANCHOR_VERSION/LICENSE"
 	fi
 	chmod 755 "$STAGE/libexec/fileanchor"
 
 	echo "==> grubber @ $GRUBBER_VERSION (published release binary)"
-	curl -fsSL -o "$STAGE/libexec/grubber" \
-		"https://github.com/rhsev/grubber/releases/download/$GRUBBER_VERSION/grubber-linux-$ARCH"
+	fetch_checked "https://github.com/rhsev/grubber/releases/download/$GRUBBER_VERSION/grubber-linux-$ARCH" \
+		"$STAGE/libexec/grubber" "$(pin "GRUBBER_SHA256_linux_$ARCH")"
 	chmod 755 "$STAGE/libexec/grubber"
 	curl -fsSL -o "$STAGE/licenses/grubber.txt" \
 		"https://raw.githubusercontent.com/rhsev/grubber/$GRUBBER_VERSION/LICENSE"

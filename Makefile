@@ -38,6 +38,11 @@ VERSION := dev
 endif
 LDFLAGS := -X main.registerVersion=$(VERSION)
 
+# `make -s pin-NAME` prints a variable of this file. The scripts read the
+# versions, the commit and the sums above with it (scripts/pins.sh).
+pin-%:
+	@echo $($*)
+
 .PHONY: build fileanchor grubber link unlink install uninstall install-services uninstall-services test
 
 build:

@@ -12,20 +12,26 @@
 # requires FULL Xcode. With only the Command Line Tools we build the host arch.
 # register itself (pure Go) cross-compiles freely; fileanchor is the constraint.
 #
-# Env: FILEANCHOR_VERSION (tag, default 1.6.0), FILEANCHOR_SRC (local checkout)
+# The engine's source and grubber's binary are the ones the Makefile pins: the
+# clone is checked against its commit, the download against its SHA-256.
+#
+# Env: FILEANCHOR_SRC (local checkout, used instead of the clone);
+#      FILEANCHOR_VERSION with FILEANCHOR_COMMIT, GRUBBER_VERSION with
+#      GRUBBER_SHA256_macos_arm64 (another tag and what it names)
 set -eu
 cd "$(dirname "$0")/.."
 
-# Keep this in step with the engine the README says register is tested against.
-# The bundle carries the engine, so a stale default ships an engine that cannot
-# do what register expects of it — audit withholds its dead verdict then, which
-# is correct but a poor thing to publish.
-FILEANCHOR_VERSION="${FILEANCHOR_VERSION:-1.6.0}"
-FILEANCHOR_REPO="${FILEANCHOR_REPO:-https://github.com/rhsev/fileanchor.git}"
+# The versions are the Makefile's, which are the ones the README says register
+# is tested against. The bundle carries the engine, so a stale one ships an
+# engine that cannot do what register expects of it — audit withholds its dead
+# verdict then, which is correct but a poor thing to publish.
+. scripts/pins.sh
+FILEANCHOR_VERSION="$(pin FILEANCHOR_VERSION)"
+FILEANCHOR_REPO="$(pin FILEANCHOR_REPO)"
 # register album reads the Markdown layer through grubber, so the bundle carries
-# it the way it carries the engine. Same pin as the Makefile, and the published
-# release binary rather than a source build, for the same reason.
-GRUBBER_VERSION="${GRUBBER_VERSION:-v0.21.0}"
+# it the way it carries the engine: the published release binary rather than a
+# source build, for the same reason.
+GRUBBER_VERSION="$(pin GRUBBER_VERSION)"
 ARCH="arm64"
 OUT="$(pwd)/.build/dist"
 STAGE="$OUT/fileregister-macos-$ARCH"
@@ -47,7 +53,7 @@ if [ -n "${FILEANCHOR_SRC:-}" ]; then
 	echo "    (local checkout: $SRC)"
 else
 	SRC="$OUT/fileanchor-src"
-	git clone --depth 1 --branch "$FILEANCHOR_VERSION" "$FILEANCHOR_REPO" "$SRC"
+	clone_checked "$FILEANCHOR_REPO" "$FILEANCHOR_VERSION" "$(pin FILEANCHOR_COMMIT)" "$SRC"
 fi
 ( cd "$SRC" && swift build -c release )
 ENGINE="$(find "$SRC/.build" -type f -name fileanchor -perm -111 | head -1)"
@@ -55,8 +61,8 @@ ENGINE="$(find "$SRC/.build" -type f -name fileanchor -perm -111 | head -1)"
 cp "$ENGINE" "$STAGE/libexec/fileanchor"
 
 echo "==> grubber @ $GRUBBER_VERSION (published release binary)"
-curl -fsSL -o "$STAGE/libexec/grubber" \
-	"https://github.com/rhsev/grubber/releases/download/$GRUBBER_VERSION/grubber-macos-$ARCH"
+fetch_checked "https://github.com/rhsev/grubber/releases/download/$GRUBBER_VERSION/grubber-macos-$ARCH" \
+	"$STAGE/libexec/grubber" "$(pin "GRUBBER_SHA256_macos_$ARCH")"
 chmod 755 "$STAGE/libexec/grubber"
 
 # Three components, two licences: register and the engine are PolyForm
