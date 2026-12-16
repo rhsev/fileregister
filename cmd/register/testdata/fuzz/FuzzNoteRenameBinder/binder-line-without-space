@@ -1,0 +1,4 @@
+go test fuzz v1
+[]byte("```yaml\ntype: ref\nbinder:0\n0: \n  id: 0\n  binder: Akte\n```")
+string("Akte")
+string("0")

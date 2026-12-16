@@ -487,10 +487,20 @@ func mdRenameBinder(path, oldName, newName string) (int, error) {
 		body := strings.Join(out, "\n")
 		// Verify the surgery still parses to the renamed record before
 		// accepting it (a binder: key with a multi-line value, say).
-		var check map[string]any
-		if err := yaml.Unmarshal([]byte(body), &check); err != nil || !index.SameBinder(index.AsString(check["binder"]), newName) {
+		//
+		// A block that is not valid YAML is read line by line, and the
+		// binder it is found by can stand on a line this surgery does not
+		// touch. Changing another line could even make the block valid, as
+		// a record with the new binder and without its id. So such a block
+		// is left alone, and the result must read as the same record.
+		var was, check map[string]any
+		werr := yaml.Unmarshal([]byte(strings.Join(lines, "\n")), &was)
+		err := yaml.Unmarshal([]byte(body), &check)
+		after := blockFields(body)
+		if werr != nil || err != nil || !index.SameBinder(index.AsString(check["binder"]), newName) ||
+			index.AsString(after["id"]) != index.AsString(parsed["id"]) || index.AsString(after["type"]) != "ref" {
 			why := "nested binder: key"
-			if err != nil {
+			if werr != nil || err != nil {
 				why = "the block is not valid YAML"
 			}
 			fmt.Fprintf(os.Stderr, "  Warning: block for id %s in %s left unrenamed (%s) — edit by hand\n",
