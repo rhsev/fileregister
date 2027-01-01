@@ -13,7 +13,6 @@
 
 set -u
 
-REGISTER_BIN="${REGISTER_BIN:-$HOME/bin/register}"
 ENV_FILE="$HOME/.config/fileregister/quickaction.env"
 [[ -r "$ENV_FILE" ]] && source "$ENV_FILE"
 [[ -n "${GRUBBER_SET:-}" ]]    && export GRUBBER_SET
@@ -24,6 +23,8 @@ ENV_FILE="$HOME/.config/fileregister/quickaction.env"
 # ~/bin (where `make link` puts both) and the usual prefixes on PATH. Without
 # ~/bin, `of` found no engine and answered with an error.
 export PATH="$HOME/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# An explicit REGISTER_BIN wins. Without one: ~/bin, then Homebrew, then PATH.
+[ -n "${REGISTER_BIN:-}" ] || REGISTER_BIN=$(command -v register) || REGISTER_BIN="$HOME/bin/register"
 
 NEW_LABEL="New binder…"
 CACHE_DIR="$HOME/.cache/fileregister"
@@ -34,12 +35,14 @@ headless() { [[ -n "${REGISTER_QA_BINDER:-}" ]] }
 die() {
   if headless; then
     print -r -- "Error: $1" >&2
+    exit 1
   else
     osascript -e 'on run argv' \
               -e 'display dialog (item 1 of argv) with title "fileregister" buttons {"OK"} default button 1 with icon caution' \
               -e 'end run' -- "$1" >/dev/null 2>&1
+    # Automator would answer another exit code with a second error message.
+    exit 0
   fi
-  exit 1
 }
 
 (( $# > 0 )) || die "No files given."

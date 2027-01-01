@@ -87,6 +87,12 @@ a Shortcut or in a shell alias. The lookup goes through the record, so the link
 survives renames and moves. Handles can be added or dropped later with
 `register aka <key> --add/--remove`.
 
+**Keep a reference to a file in another folder.** A placeholder is a small
+`.ref` file that refers to the original, for a purpose similar to replicants in
+DEVONthink. A double-click opens the original, also after it was renamed or
+moved. Placeholders are for macOS and need a separate setup from a checkout. See
+[FILEREF.md](FILEREF.md).
+
 **Look a file up in reverse.** `register of <file>` answers "what is this, and
 what is it part of?" from the id on the file, so renaming does not break it.
 
@@ -339,6 +345,7 @@ empties the set. See SPEC §Records in no binder.
 - [TWO-MACS.md](TWO-MACS.md): one register on two Macs, with the notes folder synced by Unison
 - [ORDERING.md](ORDERING.md): `sort:` keys and `register order`
 - [ALBUM.md](ALBUM.md): a binder in order, as data
+- [FILEREF.md](FILEREF.md): `.ref` placeholders and the Finder Quick Action that makes them
 
 ## License
 

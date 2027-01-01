@@ -4,7 +4,7 @@ LIBEXEC_DIR   = $(PREFIX)/libexec
 BUILD_DIR     = $(CURDIR)/.build
 SERVICES_DIR ?= $(HOME)/Library/Services
 QA_DIR        = $(CURDIR)/quickaction
-WORKFLOWS     = add-to-binder binder-of
+WORKFLOWS     = add-to-binder binder-of make-placeholder
 
 # The metadata engine is a separate project. Pin the tag the checks run against;
 # bump it deliberately rather than drifting to whatever main happens to be.
@@ -48,7 +48,7 @@ LDFLAGS := -X main.registerVersion=$(VERSION)
 pin-%:
 	@echo $($*)
 
-.PHONY: build fileanchor grubber link unlink install uninstall install-services uninstall-services test
+.PHONY: build fileanchor grubber link unlink install uninstall install-services uninstall-services install-fileref-app uninstall-fileref-app test test-fileref
 
 build:
 	go build -ldflags="$(LDFLAGS)" -o $(CURDIR)/$(BIN) ./cmd/register
@@ -157,9 +157,28 @@ install-services:
 uninstall-services:
 	@for wf in $(WORKFLOWS); do rm -rf "$(SERVICES_DIR)/fileregister-$$wf.workflow"; done
 
+# "Open Original.app" opens the original of a .ref placeholder on a double-click
+# (FILEREF.md). It calls the script in this repo, like the Quick Actions.
+APPS_DIR  ?= $(HOME)/Applications
+LSREGISTER = /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
+install-fileref-app:
+	@mkdir -p "$(APPS_DIR)"
+	@$(QA_DIR)/make-fileref-app.sh "$(APPS_DIR)"
+	@$(LSREGISTER) -f "$(APPS_DIR)/Open Original.app"
+
+uninstall-fileref-app:
+	@$(LSREGISTER) -u "$(APPS_DIR)/Open Original.app" 2>/dev/null || true
+	rm -rf "$(APPS_DIR)/Open Original.app"
+
 # Unit tests plus self-contained golden tests (cmd/register/testdata/*.golden).
 # Roughly half the suite drives a live engine and SKIPS without one, so run
 # `make fileanchor` first for a meaningful pass. Regenerate golden files after an
 # intended change with: go test -update ./...
 test:
 	go test ./...
+
+# The placeholder scripts (FILEREF.md) against a register of their own. Needs
+# a built ./register and a fileanchor engine; shows no dialog, opens nothing.
+test-fileref: build
+	$(QA_DIR)/test-fileref.sh

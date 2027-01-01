@@ -7,7 +7,6 @@
 
 set -u
 
-REGISTER_BIN="${REGISTER_BIN:-$HOME/bin/register}"
 ENV_FILE="$HOME/.config/fileregister/quickaction.env"
 [[ -r "$ENV_FILE" ]] && source "$ENV_FILE"
 [[ -n "${GRUBBER_SET:-}" ]]    && export GRUBBER_SET
@@ -18,11 +17,13 @@ ENV_FILE="$HOME/.config/fileregister/quickaction.env"
 # ~/bin (where `make link` puts both) and the usual prefixes on PATH. Without
 # ~/bin, `of` found no engine and answered with an error.
 export PATH="$HOME/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# An explicit REGISTER_BIN wins. Without one: ~/bin, then Homebrew, then PATH.
+[ -n "${REGISTER_BIN:-}" ] || REGISTER_BIN=$(command -v register) || REGISTER_BIN="$HOME/bin/register"
 
 (( $# > 0 )) || exit 0
-[[ -x "$REGISTER_BIN" ]] || exit 1
 
 report=""
+[[ -x "$REGISTER_BIN" ]] || { report="register not found: $REGISTER_BIN"; set -- }
 for f in "$@"; do
   out=$("$REGISTER_BIN" of "$f" 2>&1)
   report+="${f:t}"$'\n'"$out"$'\n\n'
