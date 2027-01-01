@@ -13,7 +13,7 @@ FILEANCHOR_VERSION ?= 1.6.0
 
 # The Markdown layer is read through grubber, so the album checks need it the
 # same way half the suite needs the engine. Same rule: pin a tag.
-GRUBBER_VERSION ?= v0.22.1
+GRUBBER_VERSION ?= v0.22.2
 
 # What the two tags name today. A tag can be moved to other content, a commit
 # and a SHA-256 cannot, so `make fileanchor` and `make grubber` stop when the
@@ -23,10 +23,10 @@ GRUBBER_VERSION ?= v0.22.1
 FILEANCHOR_COMMIT ?= b852205dd6574f74a49fcbea10ed5ade338ce5cf
 FILEANCHOR_SHA256_linux_amd64 ?= 3935f62ab65d77487b6525d5ad6aa7548318e8dd540fe21fabf161ac210d5661
 FILEANCHOR_SHA256_linux_arm64 ?= 47b59bdfa65581af7b7b64187c3d096109729a4e0cfef636d596d0b18351b741
-GRUBBER_SHA256_macos_amd64 ?= e11103913eb9a099a7b5890d2bda293174c575b688029371decc699367bcce7a
-GRUBBER_SHA256_macos_arm64 ?= a2d5f055503f045418b9da4af9d630b61baeaf328e4f6e0c7bd450b6e8f08af1
-GRUBBER_SHA256_linux_amd64 ?= 2f8cc010fd35d26392d1cb6e98924c535ac993a3a767f091374360f3acb72aa5
-GRUBBER_SHA256_linux_arm64 ?= 1f06e3ac8bb2cb1fee2bdfcd5feba4e039e0bbb58e22d6c17ff754ecfaeeb0f1
+GRUBBER_SHA256_macos_amd64 ?= 28e632d4aa5d4e0aad22c9d6af161c7319a78538cf029ce181d78f7075bebaba
+GRUBBER_SHA256_macos_arm64 ?= 4370f0ec853c143bfd300a34fd14948e6648406ab4feadb3109d417419d70354
+GRUBBER_SHA256_linux_amd64 ?= 57409f435a8b50fd23e74e98952150648a8003eade169b29c3b08c5fb279c6e2
+GRUBBER_SHA256_linux_arm64 ?= 70fd120478b7a81599c141fbcaec8fda5136f591891c789fcbf545d5e905e54b
 
 # The licence text each tag carries. The release scripts put a copy into the
 # bundle and stop when the download is another text.

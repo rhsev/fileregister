@@ -217,7 +217,7 @@ brew install fileregister
 
 This installs `register`, the `fileanchor` engine and `grubber`. Homebrew builds `fileanchor` from source, which needs the Command Line Tools. `brew trust` is needed once, because the formula depends on two others from the same tap.
 
-**Apple Silicon: or download the prebuilt bundle** from the [latest release](https://github.com/rhsev/fileregister/releases/latest). `fileregister-macos-arm64.tar.gz` unpacks to a folder with `register`, the `fileanchor` engine and `grubber`, in the layout register expects. Fetched with `curl` it runs as-is; after a browser download, clear the quarantine flag once in that folder: `xattr -dr com.apple.quarantine register libexec`.
+**Apple Silicon: or download the prebuilt bundle** from the [latest release](https://github.com/rhsev/fileregister/releases/latest). `fileregister-macos-arm64.tar.gz` unpacks to a folder with `register`, the `fileanchor` engine and `grubber`, in the layout register expects. From 2.12.0 on, the three programs are signed with a Developer ID and notarized by Apple. They start without clearing the quarantine flag. On the first start macOS checks the notarization online.
 
 **Linux: download the prebuilt bundle** for your architecture from the same release, `fileregister-linux-amd64.tar.gz` or `fileregister-linux-arm64.tar.gz`. It holds the same three programs, built for Linux. Linux needs kernel 6.6 or later and a file system with user extended attributes (ext4, btrfs, xfs), and registered files lie below one of the engine's roots, by default the home folder. `INSTALL.txt` in the bundle and fileanchor's [PLATFORMS.md](https://github.com/rhsev/fileanchor/blob/main/PLATFORMS.md) give the details.
 
@@ -242,7 +242,7 @@ every subcommand is native.
 
 ### Companion releases
 
-`register` spawns the **fileanchor** engine ([rhsev/fileanchor](https://github.com/rhsev/fileanchor)) for every metadata operation, so a working fileanchor is required at runtime. The **grubber** query tool ([rhsev/grubber](https://github.com/rhsev/grubber)) reads the Markdown layer. Without it, register manages only the index. The core commands (`add`, `list`, `resolve`, `audit`, `repair`, `refresh`, `remove`) run without it. The commands that read notes need it: `album`, `order`, `annotate`, `aka`, `rename`, `forget`, `marshal`, `reindex`, `cleanup` and `list --inbox`/`--curated`, because register has no Markdown reader of its own. This release is tested against **fileanchor 1.6.0** and **grubber v0.22.1**. `make fileanchor` builds the engine at its tag, `make grubber` downloads the grubber release binary into `.build/`, and `make install` puts both next to register.
+`register` spawns the **fileanchor** engine ([rhsev/fileanchor](https://github.com/rhsev/fileanchor)) for every metadata operation, so a working fileanchor is required at runtime. The **grubber** query tool ([rhsev/grubber](https://github.com/rhsev/grubber)) reads the Markdown layer. Without it, register manages only the index. The core commands (`add`, `list`, `resolve`, `audit`, `repair`, `refresh`, `remove`) run without it. The commands that read notes need it: `album`, `order`, `annotate`, `aka`, `rename`, `forget`, `marshal`, `reindex`, `cleanup` and `list --inbox`/`--curated`, because register has no Markdown reader of its own. This release is tested against **fileanchor 1.6.0** and **grubber v0.22.2**. `make fileanchor` builds the engine at its tag, `make grubber` downloads the grubber release binary into `.build/`, and `make install` puts both next to register.
 
 ### Configuration
 

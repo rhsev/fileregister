@@ -164,7 +164,7 @@ Upgrading from 2.0: the bookmark store moved. Once, before the first run:
   mkdir -p ~/.local/share/fileregister && mv ~/.local/share/bookmarks.json ~/.local/share/fileregister/
 Intel Mac? Build from source instead (go install + `make fileanchor` +
 `make grubber`).
-Tested with fileanchor 1.6.0 and grubber v0.22.1.
+Tested with fileanchor 1.6.0 and grubber v0.22.2.
 NOTE
 } > "$STAGE/INSTALL.txt"
 
