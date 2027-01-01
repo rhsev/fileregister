@@ -3,9 +3,15 @@
 #
 # Produces .build/dist/fileregister-macos-arm64.tar.gz: `register` (Go) plus the
 # `fileanchor` engine (Swift) in the layout register expects (libexec/fileanchor),
-# ready to attach to a GitHub release. No signing/notarization — these are CLIs,
-# so Gatekeeper only nags on browser downloads; the bundled INSTALL.txt says how
-# to clear it.
+# ready to attach to a GitHub release.
+#
+# With IDENTITY and NOTARY_PROFILE set, the programs in the bundle are signed
+# with a Developer ID and notarized by Apple before they are packed, and they
+# start after a browser download. Without them the bundle is not signed, and its
+# INSTALL.txt says how to clear the quarantine flag. Both belong to whoever
+# publishes:
+#   IDENTITY="Developer ID Application: ..." NOTARY_PROFILE=name scripts/release-macos.sh
+# A bare binary cannot carry a stapled ticket; macOS looks it up online.
 #
 # arm64 only: a universal / x86_64 bundle needs `fileanchor` built for x86_64,
 # and the multi-arch `swift build --arch arm64 --arch x86_64` uses xcbuild, which
@@ -17,9 +23,17 @@
 #
 # Env: FILEANCHOR_SRC (local checkout, used instead of the clone);
 #      FILEANCHOR_VERSION with FILEANCHOR_COMMIT, GRUBBER_VERSION with
-#      GRUBBER_SHA256_macos_arm64 (another tag and what it names)
+#      GRUBBER_SHA256_macos_arm64 (another tag and what it names);
+#      IDENTITY with NOTARY_PROFILE (sign and notarize)
 set -eu
 cd "$(dirname "$0")/.."
+
+IDENTITY="${IDENTITY:-}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+if [ -n "$IDENTITY$NOTARY_PROFILE" ] && { [ -z "$IDENTITY" ] || [ -z "$NOTARY_PROFILE" ]; }; then
+	echo "release-macos.sh: set both IDENTITY and NOTARY_PROFILE, or neither" >&2
+	exit 1
+fi
 
 # The versions are the Makefile's, which are the ones the README says register
 # is tested against. The bundle carries the engine, so a stale one ships an
@@ -74,6 +88,25 @@ cp "$SRC/LICENSE" "$STAGE/licenses/fileanchor.txt"
 fetch_checked "https://raw.githubusercontent.com/rhsev/grubber/$GRUBBER_VERSION/LICENSE" \
 	"$STAGE/licenses/grubber.txt" "$(pin GRUBBER_LICENSE_SHA256)"
 
+# grubber keeps the signature of its own release when that one is notarized.
+if [ -n "$IDENTITY" ]; then
+	echo "==> sign and notarize"
+	sign() { # <binary> <identifier>
+		codesign --force --options runtime --timestamp --identifier "$2" --sign "$IDENTITY" "$1"
+		codesign --verify --strict "$1"
+	}
+	sign "$STAGE/register" com.rhsev.register
+	sign "$STAGE/libexec/fileanchor" com.rhsev.fileanchor
+	codesign --verify --strict -R=notarized --check-notarization "$STAGE/libexec/grubber" 2>/dev/null ||
+		sign "$STAGE/libexec/grubber" com.rhsev.grubber
+	zip -qj "$OUT/notarize.zip" "$STAGE/register" "$STAGE/libexec/fileanchor" "$STAGE/libexec/grubber"
+	xcrun notarytool submit "$OUT/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait \
+		>"$OUT/notarize.log" 2>&1 || true
+	cat "$OUT/notarize.log"
+	grep -q "status: Accepted" "$OUT/notarize.log" || { echo "release-macos.sh: not notarized" >&2; exit 1; }
+	rm -f "$OUT/notarize.zip" "$OUT/notarize.log"
+fi
+
 # Ask each binary in the bundle for its version before packing it: a bundle
 # whose parts do not say what was pinned is not shipped.
 check_version() { # <binary> <expected first line>
@@ -86,7 +119,8 @@ check_version "$STAGE/register" "register $VERSION"
 check_version "$STAGE/libexec/fileanchor" "fileanchor $FILEANCHOR_VERSION"
 check_version "$STAGE/libexec/grubber" "grubber ${GRUBBER_VERSION#v} (Go)"
 
-cat > "$STAGE/INSTALL.txt" <<'NOTE'
+{
+cat <<'NOTE'
 fileregister for macOS, Apple Silicon (arm64)
 
 Contents
@@ -107,10 +141,22 @@ Without grubber, register manages only the index. The core commands run, but
 the commands that read notes do not: album, order, annotate, aka, rename,
 forget, marshal, reindex, cleanup and list --inbox/--curated.
 
+NOTE
+if [ -n "$IDENTITY" ]; then
+	cat <<'NOTE'
+The three programs are signed with a Developer ID and notarized by Apple. They
+start after a browser download as well. On the first start macOS checks the
+notarization online.
+NOTE
+else
+	cat <<'NOTE'
 Gatekeeper: these are command-line tools, not apps. Fetched with curl/wget they
 run straight away. If you downloaded through a browser and macOS says the
 developer cannot be verified, clear the quarantine flag once:
   xattr -dr com.apple.quarantine register libexec
+NOTE
+fi
+cat <<'NOTE'
 
 Point register at a notes directory first: export GRUBBER_NOTES=~/notes (README).
 
@@ -120,6 +166,7 @@ Intel Mac? Build from source instead (go install + `make fileanchor` +
 `make grubber`).
 Tested with fileanchor 1.6.0 and grubber v0.22.1.
 NOTE
+} > "$STAGE/INSTALL.txt"
 
 TARBALL="$OUT/fileregister-macos-$ARCH.tar.gz"
 tar -C "$OUT" -czf "$TARBALL" "fileregister-macos-$ARCH"
